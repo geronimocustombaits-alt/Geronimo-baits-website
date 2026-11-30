@@ -25,6 +25,26 @@ const FIXED_RATES: Record<string, number> = {
 
 export const DELIVERY_METHODS = [LOCKER_METHOD, DOOR_METHOD, COLLECTION_METHOD];
 
+// Which products the PUBLIC shop sells. Dealers and the back office still see
+// everything that's visible on the Website tab, so coreshots, Warchins etc.
+// stay orderable for shops while the website launches with the core range.
+// SKUs look like WV-BWM-45-12: bait code first, colour code second.
+//   baits:   WV Warviper, WC Warcraw, WB Warbomb, AP Apache Stick
+//   colours: BM Junebug/Black Magic, BWM Watermelon Red/Bushveld Watermelon,
+//            SS SA Special, JC Green Pumpkin/Jungle Camo
+// To add coreshots later, add "CS" to baits and their colour codes to colours.
+// Set this to null to sell everything that's visible on the Website tab.
+export const WEB_SHOP_RANGE: { baits: string[]; colours: string[] } | null = {
+  baits: ["WV", "WC", "WB", "AP"],
+  colours: ["BM", "BWM", "SS", "JC"],
+};
+
+export function inWebShopRange(sku: string): boolean {
+  if (!WEB_SHOP_RANGE) return true;
+  const [bait, colour] = sku.trim().toUpperCase().split("-");
+  return WEB_SHOP_RANGE.baits.includes(bait) && WEB_SHOP_RANGE.colours.includes(colour);
+}
+
 export const HUNT_BOXES = [
   { name: "SCOUT BOX", size: 3, description: "Perfect starter selection." },
   { name: "HUNTER BOX", size: 5, description: "Built for a serious session." },

@@ -1,4 +1,5 @@
 import { parseCsv } from "@/lib/ordersSheet";
+import { inWebShopRange } from "@/lib/shop";
 
 // Reads the published Products sheet. Columns (in order):
 // SKU, BAIT, COLOUR, SIZE, PRICE, STOCK QTY, VISIBLE
@@ -40,4 +41,11 @@ export async function fetchProducts(): Promise<Product[]> {
       visible: row[6] || "TRUE",
     }))
     .filter((product) => product.visible.toUpperCase() !== "FALSE");
+}
+
+// Products the public shop sells: visible AND inside WEB_SHOP_RANGE (lib/shop.ts).
+// Used by the shop pages and when placing an order, so a hidden product can't
+// be bought even by someone who knows its SKU.
+export async function fetchShopProducts(): Promise<Product[]> {
+  return (await fetchProducts()).filter((product) => inWebShopRange(product.sku));
 }

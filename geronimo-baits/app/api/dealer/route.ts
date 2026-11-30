@@ -5,6 +5,7 @@ import { generateOrderNumber } from "@/lib/orderNumber";
 import { ambassadorCredit, dealerPrice, dealerPriceForSku, isDealerCode, splitLabel, type UsualLine } from "@/lib/dealer";
 import type { Product } from "@/lib/products";
 import { roundRand } from "@/lib/shop";
+import { ADMIN_EMAIL, EMAIL_FROM } from "@/lib/email";
 
 // Dealer order page (/dealer/<code>). Open to anyone with the link: the code
 // on the Retailers tab is the key. The browser only sends WHICH baits and HOW
@@ -211,8 +212,8 @@ export async function POST(req: Request) {
         .map((l) => `• ${l.qty}x ${escapeHtml(l.label)} | ${escapeHtml(l.sku)} | R${l.price}`)
         .join("<br />");
       await resend.emails.send({
-        from: "Geronimo Baits <onboarding@resend.dev>",
-        to: process.env.ORDER_EMAIL || "geronimocustombaits@gmail.com",
+        from: EMAIL_FROM,
+        to: ADMIN_EMAIL,
         subject: `New dealer order - ${escapeHtml(saved.dealer)} - ${orderNumber}`,
         html: `<h2>🏪 New dealer order</h2>
           <p><strong>${escapeHtml(saved.dealer)}</strong> · ${orderNumber}</p>

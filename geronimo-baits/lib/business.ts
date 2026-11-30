@@ -5,7 +5,7 @@ export const BUSINESS = {
   tradingName: "Geronimo Baits",
   // e.g. "Ulrich Wissing t/a Geronimo Baits (sole proprietor)" or
   // "Geronimo Baits (Pty) Ltd, reg. no. 2024/123456/07"
-  legalName: "Ulrich Wissing (owner)",
+  legalName: "Ulrich Wissing (sole proprietor)",
   // A street address where legal notices can be delivered.
   physicalAddress: "39 Mesquite Street, Bougainvillea Estate, Montana, Pretoria",
   email: "geronimocustombaits@gmail.com",
@@ -15,7 +15,7 @@ export const BUSINESS = {
   informationOfficer: "Ulrich Wissing (owner)",
   // How long you usually take to pack and send an order.
   dispatchTime: "2 to 3 working days",
-  policiesUpdated: "23 October 2026",
+  policiesUpdated: "30 November 2026",
 };
 
 export const whatsappLink = `https://wa.me/${BUSINESS.whatsappNumber}`;

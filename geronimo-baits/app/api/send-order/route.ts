@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { orderConfirmationEmail } from "@/lib/emailTemplates/orderConfirmationEmail";
-import { fetchProducts, type Product } from "@/lib/products";
+import { fetchShopProducts, type Product } from "@/lib/products";
 import { generateOrderNumber } from "@/lib/orderNumber";
 import { createPaymentUrl } from "@/lib/payfast";
+import { callSheet } from "@/lib/sheetServer";
+import { ADMIN_EMAIL, EMAIL_FROM, customerRecipient } from "@/lib/email";
 import {
   DOOR_METHOD,
   HUNT_BOXES,
@@ -114,7 +116,7 @@ export async function POST(req: Request) {
   // Look up real prices and stock
   let products: Product[];
   try {
-    products = await fetchProducts();
+    products = await fetchShopProducts();
   } catch (error) {
     console.error("PLACE ORDER: products unavailable:", error);
     return fail("We couldn't load our stock list. Please try again in a minute.", 503);
@@ -192,16 +194,8 @@ export async function POST(req: Request) {
   }
 
   // 1. Save to the Orders sheet (the order must be saved before payment)
-  if (!process.env.ORDERS_WEBHOOK_URL) {
-    console.error("PLACE ORDER: ORDERS_WEBHOOK_URL missing");
-    return fail("We couldn't save your order. Please contact us on WhatsApp.", 500);
-  }
   try {
-    const sheetResponse = await fetch(process.env.ORDERS_WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(order),
-    });
+    const sheetResponse = await callSheet(order);
     // Apps Script answers via a redirect, so a non-200 here is logged as a
     // warning rather than blocking the order.
     console.log("SHEET STATUS:", sheetResponse.status, await sheetResponse.text());
@@ -242,8 +236,8 @@ export async function POST(req: Request) {
     `;
 
     const adminEmailResult = await resend.emails.send({
-      from: "Geronimo Baits <onboarding@resend.dev>",
-      to: process.env.ORDER_EMAIL || "geronimocustombaits@gmail.com",
+      from: EMAIL_FROM,
+      to: ADMIN_EMAIL,
       subject: `New Geronimo Baits Order - ${orderNumber}`,
       html: adminHtml,
     });
@@ -271,10 +265,12 @@ export async function POST(req: Request) {
       paymentStatus: "Pending",
     });
 
-    // Still goes to your inbox until a domain is verified in Resend (step 3).
+    // Goes to the customer once EMAIL_FROM is set (see lib/email.ts);
+    // until then it comes to your inbox so you can see what they'd get.
     const customerEmailResult = await resend.emails.send({
-      from: "Geronimo Baits <onboarding@resend.dev>",
-      to: "geronimocustombaits@gmail.com",
+      from: EMAIL_FROM,
+      to: customerRecipient(customerEmail),
+      replyTo: ADMIN_EMAIL,
       subject: `Order Received - Geronimo Baits ${orderNumber}`,
       html: customerHtml,
     });

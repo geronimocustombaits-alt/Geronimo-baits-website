@@ -1,6 +1,17 @@
-// Reads the published Orders sheet (ORDERS_CSV_URL).
+// Reads the Orders tab.
+//
+// Two ways, chosen by ORDERS_READ_VIA_SCRIPT:
+//   "true" → asks the Apps Script web app (getOrders), which checks the shared
+//            secret. Customer details are then never on a public link, so you
+//            can stop publishing the Orders tab to the web (POPIA).
+//   unset  → the old way: the published Orders CSV (ORDERS_CSV_URL).
+// Only switch to "true" AFTER the updated apps-script/Code.gs is deployed:
+// older script versions don't know getOrders.
+//
 // Uses a full CSV parser so cells containing commas, quotes or line breaks
 // (like a multi-line ITEMS cell) don't break the rows apart.
+
+import { callSheetJson } from "@/lib/sheetServer";
 
 export type SheetOrder = {
   orderNumber: string;
@@ -59,14 +70,27 @@ export function toAmount(value: string | null | undefined): number {
 
 // Returns the order, null if it isn't in the sheet (yet), or throws if the
 // sheet can't be read at all.
-export async function findOrder(orderNumber: string): Promise<SheetOrder | null> {
+// All rows of the Orders tab as text, header row first.
+// Throws if the orders can't be read at all.
+export async function fetchOrderRows(): Promise<string[][]> {
+  if (process.env.ORDERS_READ_VIA_SCRIPT === "true") {
+    const result = await callSheetJson<{ rows?: unknown }>({ action: "getOrders" });
+    if (!result.success || !Array.isArray(result.rows)) {
+      throw new Error(`Orders script: ${result.error || "no rows returned"}`);
+    }
+    return (result.rows as unknown[][]).map((row) => row.map((cell) => String(cell ?? "")));
+  }
+
   const csvUrl = process.env.ORDERS_CSV_URL;
   if (!csvUrl) throw new Error("ORDERS_CSV_URL is not set");
 
   const response = await fetch(csvUrl, { cache: "no-store" });
   if (!response.ok) throw new Error(`Orders sheet returned ${response.status}`);
+  return parseCsv(await response.text());
+}
 
-  const rows = parseCsv(await response.text());
+export async function findOrder(orderNumber: string): Promise<SheetOrder | null> {
+  const rows = await fetchOrderRows();
   if (rows.length < 2) return null;
 
   const headers = rows[0].map((h) => h.trim().toUpperCase());
