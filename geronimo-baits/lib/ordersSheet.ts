@@ -13,6 +13,10 @@
 
 import { callSheetJson } from "@/lib/sheetServer";
 
+// Forgiving about how the Vercel value was typed: "true", "TRUE", " true ".
+export const readOrdersViaScript = () =>
+  (process.env.ORDERS_READ_VIA_SCRIPT || "").trim().toLowerCase() === "true";
+
 export type SheetOrder = {
   orderNumber: string;
   grandTotal: string;
@@ -73,7 +77,7 @@ export function toAmount(value: string | null | undefined): number {
 // All rows of the Orders tab as text, header row first.
 // Throws if the orders can't be read at all.
 export async function fetchOrderRows(): Promise<string[][]> {
-  if (process.env.ORDERS_READ_VIA_SCRIPT === "true") {
+  if (readOrdersViaScript()) {
     const result = await callSheetJson<{ rows?: unknown }>({ action: "getOrders" });
     if (!result.success || !Array.isArray(result.rows)) {
       throw new Error(`Orders script: ${result.error || "no rows returned"}`);

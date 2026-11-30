@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/adminAuth";
-import { fetchOrderRows } from "@/lib/ordersSheet";
+import { fetchOrderRows, readOrdersViaScript } from "@/lib/ordersSheet";
 
 // Orders for the admin dashboard, read from the Orders tab
 // (see lib/ordersSheet.ts for how it's read).
@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ success: false, error: "Not logged in" }, { status: 401 });
   }
 
-  if (process.env.ORDERS_READ_VIA_SCRIPT !== "true" && !process.env.ORDERS_CSV_URL) {
+  if (!readOrdersViaScript() && !process.env.ORDERS_CSV_URL) {
     return NextResponse.json([]);
   }
 
