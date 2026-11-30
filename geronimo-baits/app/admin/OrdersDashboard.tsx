@@ -185,13 +185,14 @@ function matchesFilter(order: Order, filter: Filter) {
   if (isOnHold(order)) return false; // held orders only show under ON HOLD
   switch (filter) {
     case "awaiting":
-      return lower(order.paymentStatus) === "pending";
+      return lower(order.paymentStatus) === "pending" && status !== "cancelled";
     case "topack":
       return (isPaid(order) || isDealer(order)) && !["shipped", "completed", "cancelled"].includes(status);
     case "shipped":
       return status === "shipped";
     case "completed":
-      return status === "completed";
+      // Finished orders, cancelled ones included, so they can still be found
+      return status === "completed" || status === "cancelled";
     case "problems":
       return isProblem(order);
     default:
@@ -432,6 +433,16 @@ export default function OrdersDashboard({ scope }: { scope: OrderScope }) {
     }
   }
 
+
+  // Cancel an order that hasn't been packed yet (test orders, unpaid orders).
+  // Stock isn't touched: nothing has come off the shelf before packing.
+  function cancelOrder(order: Order) {
+    const ok = window.confirm(
+      `Cancel ${order.orderNumber} (${order.customerName})?\n\nIt leaves the order list and moves to COMPLETED as Cancelled. ` +
+        `If the customer already paid, refund them in PayFast or Zoho yourself.`
+    );
+    if (ok) updateOrderStatus(order.orderNumber, "Cancelled");
+  }
 
   // Park an order until later; the note (e.g. "15 Dec") shows on the card
   function putOnHold(order: Order) {
@@ -823,6 +834,16 @@ export default function OrdersDashboard({ scope }: { scope: OrderScope }) {
                           className="rounded-xl bg-green-500 px-4 py-3 text-sm font-black text-black transition hover:bg-green-400"
                         >
                           📦 PACK &amp; SCAN
+                        </button>
+                      )}
+
+                      {!["packed", "shipped", "completed", "cancelled"].includes(currentStatus.toLowerCase()) && (
+                        <button
+                          disabled={isUpdating}
+                          onClick={() => cancelOrder(order)}
+                          className="rounded-xl border border-red-500/50 px-4 py-3 text-sm font-black text-red-400 transition hover:bg-red-500 hover:text-black disabled:opacity-60"
+                        >
+                          ✕ CANCEL
                         </button>
                       )}
 
