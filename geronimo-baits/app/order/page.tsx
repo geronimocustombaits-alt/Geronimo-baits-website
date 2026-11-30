@@ -28,6 +28,7 @@ type Product = {
   size: string;
   price: string;
   stockQty: string;
+  colourAlt?: string;
 };
 
 const CATEGORY_ORDER = ["apache", "warcraw", "warviper", "warbomb", "warchin", "coreshot", "swimbait"];
@@ -83,7 +84,7 @@ export default function WhatsAppOrderPage() {
     const q = search.trim().toLowerCase();
     const map = new Map<string, Product[]>();
     products
-      .filter((p) => !q || `${p.bait} ${p.colour} ${p.size}`.toLowerCase().includes(q))
+      .filter((p) => !q || `${p.bait} ${p.colour} ${p.colourAlt || ""} ${p.size}`.toLowerCase().includes(q))
       .forEach((p) => {
         const key = `${displayName(p.bait)}${p.size ? ` · ${p.size}` : ""}`;
         map.set(key, [...(map.get(key) || []), p]);
@@ -177,6 +178,7 @@ export default function WhatsAppOrderPage() {
                   <div key={p.sku} className={`flex items-center gap-3 px-4 py-3 ${n ? "bg-green-950/40" : ""}`}>
                     <div className="min-w-0 flex-1">
                       <p className="font-bold">{p.colour}</p>
+                      {p.colourAlt && <p className="text-xs text-gray-400">({p.colourAlt})</p>}
                       <p className="text-xs text-gray-500">
                         {formatRand(p.price)} per pack ·{" "}
                         {stock > 0 ? (

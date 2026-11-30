@@ -1,5 +1,5 @@
 import { parseCsv } from "@/lib/ordersSheet";
-import { inWebShopRange } from "@/lib/shop";
+import { inWebShopRange, shopColour } from "@/lib/shop";
 
 // Reads the published Products sheet. Columns (in order):
 // SKU, BAIT, COLOUR, SIZE, PRICE, STOCK QTY, VISIBLE
@@ -14,6 +14,8 @@ export type Product = {
   price: string;
   stockQty: string;
   visible: string;
+  // Shop only: the original colour name shown under the new one, e.g. "Green Pumpkin".
+  colourAlt?: string;
 };
 
 // The CSV parser already handles quoting, so inch marks like 5" are kept.
@@ -47,5 +49,9 @@ export async function fetchProducts(): Promise<Product[]> {
 // Used by the shop pages and when placing an order, so a hidden product can't
 // be bought even by someone who knows its SKU.
 export async function fetchShopProducts(): Promise<Product[]> {
-  return (await fetchProducts()).filter((product) => inWebShopRange(product.sku));
+  // Also swaps in the shop's colour names (lib/shop.ts COLOUR_NAMES), so the
+  // page, the order emails and the Orders sheet all use the same name.
+  return (await fetchProducts())
+    .filter((product) => inWebShopRange(product.sku))
+    .map((product) => ({ ...product, ...shopColour(product.sku, product.colour) }));
 }

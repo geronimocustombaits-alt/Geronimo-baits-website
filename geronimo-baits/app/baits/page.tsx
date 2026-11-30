@@ -29,6 +29,7 @@ type Product = {
   size: string;
   price: string;
   stockQty: string;
+  colourAlt?: string;
 };
 
 type CartItem = Product & {
@@ -557,6 +558,9 @@ function BaitsContent() {
                     <h3 className="text-2xl font-bold text-white">
                       {product.colour}
                     </h3>
+                    {product.colourAlt && (
+                      <p className="text-sm text-gray-400">({product.colourAlt})</p>
+                    )}
 
                     <p className="mt-2 text-lg font-bold text-green-500">
                       {formatRand(product.price)} / Pack
@@ -674,6 +678,9 @@ function BaitsContent() {
                       className="rounded-xl border border-green-500/20 bg-black/60 p-4"
                     >
                       <p className="font-bold text-white">{item.colour}</p>
+                      {item.colourAlt && (
+                        <p className="text-xs text-gray-500">({item.colourAlt})</p>
+                      )}
                       <p className="text-sm text-gray-400">{item.bait}</p>
                       <p className="mt-1 text-sm text-green-500">
                         {item.qty}x {formatRand(item.price)}
