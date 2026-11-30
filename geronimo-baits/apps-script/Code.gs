@@ -61,6 +61,15 @@ function doPost(e) {
     const ss = SpreadsheetApp.openById(SHEET_ID);
     const sheet = ss.getSheetByName(SHEET_NAME);
 
+    // Every call from the website carries the shared secret (lib/sheetServer.ts),
+    // so nobody who finds this web app's address can add or change orders.
+    if (!secretOk(data)) return json({ success: false, error: "Not allowed" });
+
+    if (data.action === "getOrders") {
+      // The whole Orders tab as text (header row first), for the back office
+      // and the PayFast amount check. Replaces the public "Publish to web" link.
+      return json({ success: true, rows: sheet.getDataRange().getDisplayValues() });
+    }
     if (data.action === "updatePayment") {
       updatePaymentStatus(ss, sheet, data);
       return json({ success: true });
@@ -107,6 +116,11 @@ function doPost(e) {
       return json(packOrder(ss, sheet, data));
     }
 
+    // A new website order has no action. Anything else is an unknown action:
+    // refuse it rather than adding a blank order row.
+    if (data.action || !data.orderNumber) {
+      return json({ success: false, error: "Unknown action" });
+    }
     addNewOrder(sheet, data);
     return json({ success: true });
   } catch (error) {

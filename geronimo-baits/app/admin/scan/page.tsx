@@ -66,7 +66,7 @@ export default function ScanPage() {
         setInventoryLoaded(true);
       })
       .catch(() =>
-        fetch("/api/products")
+        fetch("/api/products?range=all")
           .then((r) => r.json())
           .then((data) => Array.isArray(data) && setProducts(data))
           .catch(() => {})

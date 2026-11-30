@@ -3,6 +3,9 @@ import { Resend } from "resend";
 import { buildParamString, confirmWithPayfast, signParamString } from "@/lib/payfast";
 import { findOrder, toAmount } from "@/lib/ordersSheet";
 import { safeEqual } from "@/lib/adminAuth";
+import { callSheet } from "@/lib/sheetServer";
+import { ADMIN_EMAIL, EMAIL_FROM, customerEmailsOn, customerRecipient } from "@/lib/email";
+import { BUSINESS } from "@/lib/business";
 
 // PayFast ITN (Instant Transaction Notification).
 // An order is only marked Paid once the notification passes:
@@ -26,6 +29,36 @@ function escapeHtml(value: string | null | undefined): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function customerPaymentHtml(
+  orderNumber: string,
+  name: string | null,
+  amount: string | null
+): string {
+  return `
+    <div style="margin:0;padding:0;background:#050505;font-family:Arial,Helvetica,sans-serif;color:#ffffff;">
+      <div style="max-width:650px;margin:0 auto;background:#0b0b0b;border:1px solid #222;">
+        <div style="padding:28px;text-align:center;background:#000;">
+          <h1 style="margin:0;color:#ffffff;font-size:38px;letter-spacing:2px;">GERONIMO</h1>
+          <h2 style="margin:4px 0 10px;color:#9cff00;font-size:22px;">BAITS</h2>
+          <p style="margin:0;color:#ffffff;font-weight:bold;">BUILT TO HUNT.</p>
+        </div>
+        <div style="padding:28px;color:#ddd;">
+          <h2 style="margin:0 0 16px;color:#9cff00;">PAYMENT RECEIVED</h2>
+          <p>Hi ${escapeHtml(name || "angler")},</p>
+          <p>We've received your payment of <strong style="color:#9cff00;">R${escapeHtml(amount || "")}</strong>
+             for order <strong style="color:#9cff00;">${escapeHtml(orderNumber)}</strong>.</p>
+          <p>Your baits will be packed and sent within ${escapeHtml(BUSINESS.dispatchTime)}.
+             We'll let you know when they're on the way.</p>
+          <p>Questions? Reply to this email or WhatsApp us on ${escapeHtml(BUSINESS.phoneDisplay)}.</p>
+        </div>
+        <div style="padding:22px;text-align:center;background:#000;border-top:1px solid #222;">
+          <p style="margin:0;color:#9cff00;font-weight:bold;">GERONIMO BAITS | BUILT TO HUNT.</p>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 export async function POST(req: Request) {
@@ -123,22 +156,20 @@ export async function POST(req: Request) {
     console.log("ITN OUTCOME:", orderNumber, outcome.paymentStatus);
 
     // Update the Orders sheet
-    if (process.env.ORDERS_WEBHOOK_URL) {
-      const sheetResponse = await fetch(process.env.ORDERS_WEBHOOK_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "updatePayment",
-          orderNumber,
-          paymentStatus: outcome.paymentStatus,
-          orderStatus: outcome.orderStatus,
-          amountPaid: amountGross,
-          customerEmail: payerEmail,
-        }),
+    try {
+      const sheetResponse = await callSheet({
+        action: "updatePayment",
+        orderNumber,
+        paymentStatus: outcome.paymentStatus,
+        orderStatus: outcome.orderStatus,
+        amountPaid: amountGross,
+        customerEmail: payerEmail,
       });
       console.log("ITN SHEET STATUS:", sheetResponse.status, await sheetResponse.text());
-    } else {
-      console.log("ORDERS_WEBHOOK_URL missing");
+    } catch (error) {
+      // Answer with an error so PayFast sends the notification again later.
+      console.error("ITN: could not update Orders sheet:", error);
+      return NextResponse.json({ success: false, error: "Orders sheet unavailable" }, { status: 500 });
     }
 
     // Email you
@@ -184,12 +215,29 @@ export async function POST(req: Request) {
 
     const resend = new Resend(process.env.RESEND_API_KEY);
     const paymentEmailResult = await resend.emails.send({
-      from: "Geronimo Baits <onboarding@resend.dev>",
-      to: process.env.ORDER_EMAIL || "geronimocustombaits@gmail.com",
+      from: EMAIL_FROM,
+      to: ADMIN_EMAIL,
       subject: `${outcome.heading} - Geronimo Baits ${orderNumber}`,
       html: adminPaymentHtml,
     });
     console.log("PAYMENT EMAIL RESULT:", paymentEmailResult);
+
+    // Tell the customer their payment went through (only when it fully checks out).
+    // Skipped until EMAIL_FROM is set, so you don't get a second copy of every payment.
+    if (customerEmailsOn && outcome.paymentStatus === "Paid" && payerEmail) {
+      try {
+        const customerResult = await resend.emails.send({
+          from: EMAIL_FROM,
+          to: customerRecipient(payerEmail),
+          replyTo: ADMIN_EMAIL,
+          subject: `Payment received - Geronimo Baits ${orderNumber}`,
+          html: customerPaymentHtml(orderNumber, payerName, amountGross),
+        });
+        console.log("CUSTOMER PAYMENT EMAIL RESULT:", customerResult);
+      } catch (error) {
+        console.error("ITN: customer payment email failed:", error);
+      }
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

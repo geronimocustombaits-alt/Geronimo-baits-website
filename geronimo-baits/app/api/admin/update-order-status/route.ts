@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/adminAuth";
+import { callSheet } from "@/lib/sheetServer";
 
 export async function POST(req: Request) {
   if (!(await isAdminRequest(req))) {
@@ -23,16 +24,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const sheetResponse = await fetch(process.env.ORDERS_WEBHOOK_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8",
-      },
-      body: JSON.stringify({
-        action: "updateOrderStatus",
-        orderNumber,
-        orderStatus,
-      }),
+    const sheetResponse = await callSheet({
+      action: "updateOrderStatus",
+      orderNumber,
+      orderStatus,
     });
 
     const sheetResult = await sheetResponse.text();

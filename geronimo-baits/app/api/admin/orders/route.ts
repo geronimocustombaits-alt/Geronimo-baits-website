@@ -1,25 +1,21 @@
 import { NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/adminAuth";
-import { parseCsv } from "@/lib/ordersSheet";
+import { fetchOrderRows } from "@/lib/ordersSheet";
 
-// Orders for the admin dashboard, read from the published Orders sheet.
-// Uses the full CSV parser so multi-line ITEMS cells don't break rows apart.
+// Orders for the admin dashboard, read from the Orders tab
+// (see lib/ordersSheet.ts for how it's read).
 
 export async function GET(req: Request) {
   if (!(await isAdminRequest(req))) {
     return NextResponse.json({ success: false, error: "Not logged in" }, { status: 401 });
   }
 
-  const csvUrl = process.env.ORDERS_CSV_URL;
-  if (!csvUrl) return NextResponse.json([]);
+  if (process.env.ORDERS_READ_VIA_SCRIPT !== "true" && !process.env.ORDERS_CSV_URL) {
+    return NextResponse.json([]);
+  }
 
   try {
-    const response = await fetch(csvUrl, { cache: "no-store" });
-    if (!response.ok) {
-      return NextResponse.json({ error: "Could not fetch orders sheet" }, { status: 500 });
-    }
-
-    const rows = parseCsv(await response.text());
+    const rows = await fetchOrderRows();
     if (rows.length < 2) return NextResponse.json([]);
 
     const headers = rows[0].map((h) => h.trim().toUpperCase());
