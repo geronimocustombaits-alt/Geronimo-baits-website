@@ -26,6 +26,20 @@ type Row = {
   make?: number; // packs still to pour once curing is counted
 };
 type Batch = { sku: string; baits: number; status: string; packs: number };
+type StockItem = { sku: string; colour: string; product: string; par: number; left: number };
+// TO PAR: packs to make so that, after every open order is packed, the shelf
+// is back at the PAR level set on the Inventory tab
+type ParRow = {
+  sku: string;
+  product: string;
+  colour: string;
+  par: number;
+  shelf: number;
+  forOrders: number;
+  curing: number;
+  make: number;
+  baits: number;
+};
 type OrderLine = { sku: string; label: string; qty: number };
 type OpenOrder = {
   orderNumber: string;
@@ -52,16 +66,21 @@ export default function MakePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showCovered, setShowCovered] = useState(false);
-  const [view, setView] = useState<"bait" | "colour" | "order">("bait");
+  const [view, setView] = useState<"bait" | "colour" | "order" | "par">("bait");
+  const [stock, setStock] = useState<StockItem[]>([]);
   const [curingBySku, setCuringBySku] = useState<Record<string, number>>({});
   const [curingTotal, setCuringTotal] = useState(0); // all packs to come from open batches
 
   async function load() {
     setLoading(true);
-    const [data, prod] = await Promise.all([
+    const [data, prod, inv] = await Promise.all([
       sheetAction<{ rows: Row[]; openOrders: OpenOrder[] }>("getMakeList"),
       sheetAction<{ batches: Batch[] }>("getBatches"),
+      fetch("/api/admin/inventory", { cache: "no-store" })
+        .then((r) => r.json())
+        .catch(() => ({ success: false })) as Promise<{ success?: boolean; items?: StockItem[] }>,
     ]);
+    setStock(inv.success ? inv.items || [] : []);
     if (!data.success) setError(data.error || "Couldn't load the make list");
     else {
       // Packs still curing / being packed in open batches, per SKU
@@ -116,6 +135,51 @@ export default function MakePage() {
     });
     return [...groups.values()].sort((a, b) => b.baits - a.baits || b.packs - a.packs || a.colour.localeCompare(b.colour));
   }, [short]);
+  // To par: PAR + what open orders still need − shelf − curing, per SKU, grouped by colour
+  const parRows = useMemo(() => {
+    const neededBySku: Record<string, number> = {};
+    rows.forEach((r) => {
+      if (r.sku) neededBySku[r.sku.toUpperCase()] = (neededBySku[r.sku.toUpperCase()] || 0) + r.needed;
+    });
+    return stock
+      .filter((i) => i.par > 0 && !/-CC-/i.test(i.sku))
+      .map((i): ParRow => {
+        const key = i.sku.toUpperCase();
+        const shelf = Math.max(i.left, 0);
+        const forOrders = neededBySku[key] || 0;
+        const curing = curingBySku[key] || 0;
+        const make = Math.max(i.par + forOrders - shelf - curing, 0);
+        return {
+          sku: i.sku,
+          product: String(i.product || "").replace(/\s+"/g, '"').trim(),
+          colour: i.colour || "Other",
+          par: i.par,
+          shelf,
+          forOrders,
+          curing,
+          make,
+          baits: make * packSizeOf(i.sku),
+        };
+      })
+      .filter((r) => r.make > 0);
+  }, [stock, rows, curingBySku]);
+  const byParColour = useMemo(() => {
+    const groups = new Map<string, { colour: string; packs: number; baits: number; rows: ParRow[] }>();
+    parRows.forEach((r) => {
+      const g = groups.get(r.colour) || { colour: r.colour, packs: 0, baits: 0, rows: [] };
+      g.packs += r.make;
+      g.baits += r.baits;
+      g.rows.push(r);
+      groups.set(r.colour, g);
+    });
+    groups.forEach((g) => g.rows.sort((a, b) => b.make - a.make || a.product.localeCompare(b.product)));
+    return [...groups.values()].sort((a, b) => b.baits - a.baits || b.packs - a.packs || a.colour.localeCompare(b.colour));
+  }, [parRows]);
+  const parTotals = useMemo(
+    () => ({ packs: parRows.reduce((t, r) => t + r.make, 0), baits: parRows.reduce((t, r) => t + r.baits, 0) }),
+    [parRows]
+  );
+
   // Per order: shelf, then curing packs, go to the oldest order first
   const byOrder = useMemo(() => {
     const shelf: Record<string, number> = {};
@@ -184,6 +248,7 @@ export default function MakePage() {
                     ["bait", "PER BAIT"],
                     ["colour", "PER COLOUR"],
                     ["order", "PER ORDER"],
+                    ["par", "TO PAR"],
                   ] as const
                 ).map(([key, text]) => (
                   <button
@@ -302,6 +367,50 @@ export default function MakePage() {
             <p className="rounded-2xl border border-green-500/30 bg-green-500/5 p-8 text-center font-bold text-green-400">
               ✔ Everything on open orders is on the shelf.
             </p>
+          ) : view === "par" ? (
+            stock.length === 0 ? (
+              <p className="p-8 text-center text-gray-400">Couldn&apos;t read the Inventory tab. Press Refresh to try again.</p>
+            ) : byParColour.length === 0 ? (
+              <p className="p-8 text-center text-gray-400">Everything is at PAR, open orders included. ✔</p>
+            ) : (
+              <div>
+                <p className="mb-4 text-sm text-gray-400">
+                  Make <span className="font-black text-yellow-400">{parTotals.packs} packs</span> ·{" "}
+                  <span className="font-black text-yellow-400">{parTotals.baits} baits</span> so every open order is filled and the
+                  shelf is back at PAR. Curing packs are already counted. Custom colours and baits with no PAR aren&apos;t included.
+                </p>
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {byParColour.map((g) => (
+                    <div key={g.colour} className="rounded-2xl border border-green-500/20 bg-black p-4">
+                      <div className="mb-3 flex items-baseline justify-between gap-3">
+                        <h3 className="text-xl font-black text-green-400 md:text-2xl">{g.colour}</h3>
+                        <span className="text-right text-xs font-bold text-gray-400">
+                          <span className="text-lg font-black text-yellow-400">{g.baits || "–"}</span> baits · {g.packs} packs
+                        </span>
+                      </div>
+                      <ul className="divide-y divide-white/5">
+                        {g.rows.map((r) => (
+                          <li key={r.sku} className="flex items-center justify-between gap-3 py-2">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-bold">{r.product || r.sku}</p>
+                              <p className="truncate text-xs text-gray-500">
+                                {r.sku} · par {r.par} · shelf {r.shelf}
+                                {r.forOrders > 0 && ` · orders ${r.forOrders}`}
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <p className="text-lg font-black text-yellow-400">{r.make} packs</p>
+                              {r.curing > 0 && <p className="text-xs font-bold text-green-400">{r.curing} curing</p>}
+                              <p className="text-xs font-bold text-gray-400">{r.baits ? `${r.baits} baits` : "–"}</p>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
           ) : view === "colour" ? (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {byColour.map((g) => (
@@ -383,7 +492,7 @@ export default function MakePage() {
             </div>
           )}
 
-          {covered.length > 0 && (
+          {view !== "par" && covered.length > 0 && (
             <div className="mt-6">
               <button onClick={() => setShowCovered((v) => !v)} className="text-xs font-bold text-gray-400">
                 {showCovered ? "▾" : "▸"} {covered.length} bait(s) on open orders already covered by the shelf
