@@ -199,9 +199,8 @@ export default function StockPage() {
           <Stat label="BELOW PAR" value={stats.low} tone={stats.low ? "yellow" : "grey"} />
           <Stat label="OUT OF STOCK" value={stats.out} tone={stats.out ? "red" : "grey"} />
           <Stat
-            label="STOCK VALUE (RETAIL)"
+            label="STOCK VALUE"
             value={rands(stats.value.retail)}
-            note={`${rands(stats.value.dealer)} at dealer prices`}
             wide
           />
         </div>
