@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import AdminNav from "../AdminNav";
+import { dealerPrice } from "@/lib/dealer";
 
 // Live stock: every product and colour on the Inventory tab, with what's left.
 // Refreshes itself every minute.
@@ -34,6 +35,27 @@ const isTracked = (i: Item) => i.par > 0 || i.left !== 0;
 const isOut = (i: Item) => i.left <= 0 && i.par > 0;
 const isLow = (i: Item) => i.left > 0 && i.left < i.par;
 
+// Retail price per packet when a SKU isn't on the Products sheet
+const RETAIL_BY_PREFIX: Record<string, number> = { CS: 80, SWB: 110, WCH: 89.99 };
+const retailForSku = (sku: string) => RETAIL_BY_PREFIX[String(sku || "").toUpperCase().split("-")[0]] ?? 60;
+
+type Prices = Record<string, { retail: number; dealer: number }>;
+
+// Value of what's on the shelf (negative counts don't count)
+function shelfValue(rows: Item[], prices: Prices) {
+  return rows.reduce(
+    (sum, i) => {
+      const packs = Math.max(i.left, 0);
+      const retail = prices[i.sku]?.retail ?? retailForSku(i.sku);
+      const dealer = prices[i.sku]?.dealer ?? dealerPrice({ sku: i.sku, price: String(retail) }) ?? 0;
+      return { retail: sum.retail + packs * retail, dealer: sum.dealer + packs * dealer };
+    },
+    { retail: 0, dealer: 0 }
+  );
+}
+
+const rands = (n: number) => `R${Math.round(n).toLocaleString("en-ZA")}`;
+
 function tone(i: Item) {
   if (i.left < 0) return "text-red-400";
   if (isOut(i)) return "text-red-400";
@@ -61,6 +83,24 @@ export default function StockPage() {
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState("");
   const [notSelling, setNotSelling] = useState<string[]>([]);
+  const [prices, setPrices] = useState<Prices>({});
+
+  // Retail prices from the Products sheet, for the stock value
+  useEffect(() => {
+    fetch("/api/products?range=all", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list: { sku: string; price: string }[]) => {
+        if (!Array.isArray(list)) return;
+        const map: Prices = {};
+        list.forEach((p) => {
+          const retail = Number(p.price);
+          if (!p.sku || !Number.isFinite(retail) || retail <= 0) return;
+          map[p.sku] = { retail, dealer: dealerPrice({ sku: p.sku, price: p.price }) ?? 0 };
+        });
+        setPrices(map);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     try {
@@ -123,8 +163,9 @@ export default function StockPage() {
       inStock: selling.filter((i) => i.left > 0).length,
       low: tracked.filter(isLow).length,
       out: tracked.filter(isOut).length,
+      value: shelfValue(selling, prices),
     };
-  }, [items, notSelling]);
+  }, [items, notSelling, prices]);
 
   const productTypes = useMemo(() => [...new Set(items.map((i) => i.product || "Other"))], [items]);
 
@@ -152,11 +193,17 @@ export default function StockPage() {
           subtitle={`What's on the shelf right now${updatedAt ? ` · updated ${updatedAt}` : ""}.`}
         />
 
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
           <Stat label="PACKS ON THE SHELF" value={stats.packs} />
           <Stat label="COLOURS IN STOCK" value={stats.inStock} />
           <Stat label="BELOW PAR" value={stats.low} tone={stats.low ? "yellow" : "grey"} />
           <Stat label="OUT OF STOCK" value={stats.out} tone={stats.out ? "red" : "grey"} />
+          <Stat
+            label="STOCK VALUE (RETAIL)"
+            value={rands(stats.value.retail)}
+            note={`${rands(stats.value.dealer)} at dealer prices`}
+            wide
+          />
         </div>
 
         {productTypes.length > 0 && (
@@ -239,11 +286,15 @@ export default function StockPage() {
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {groups.map(([product, rows]) => {
                 const total = rows.reduce((s, i) => s + Math.max(i.left, 0), 0);
+                const value = shelfValue(rows, prices);
                 return (
                   <div key={product} className="rounded-2xl border border-green-500/20 bg-black p-4">
                     <div className="mb-3 flex items-baseline justify-between gap-3">
                       <h3 className="text-xl font-black text-green-400 md:text-2xl">{product}</h3>
-                      <span className="text-xs font-bold text-gray-500">{total} packs</span>
+                      <span className="text-right text-xs font-bold text-gray-500">
+                        {total} packs
+                        {value.retail > 0 && <span className="block text-green-500/80">{rands(value.retail)}</span>}
+                      </span>
                     </div>
                     <ul className="divide-y divide-white/5">
                       {rows.map((i) => (
@@ -274,9 +325,13 @@ function Stat({
   label,
   value,
   tone = "green",
+  note,
+  wide,
 }: {
   label: string;
   value: string | number;
+  note?: string;
+  wide?: boolean;
   tone?: "green" | "yellow" | "red" | "grey";
 }) {
   const colours = {
@@ -286,9 +341,10 @@ function Stat({
     grey: "border-green-500/20 text-gray-500",
   }[tone];
   return (
-    <div className={`rounded-3xl border bg-black/70 p-5 ${colours.split(" ")[0]}`}>
+    <div className={`rounded-3xl border bg-black/70 p-5 ${colours.split(" ")[0]} ${wide ? "col-span-2 md:col-span-1" : ""}`}>
       <p className="text-xs font-bold text-gray-400">{label}</p>
       <h2 className={`mt-3 text-2xl font-black md:text-3xl ${colours.split(" ")[1]}`}>{value}</h2>
+      {note && <p className="mt-1 text-xs font-bold text-gray-500">{note}</p>}
     </div>
   );
 }
