@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import AdminNav from "../AdminNav";
 import { shopColour } from "@/lib/shop";
 import { sheetAction } from "@/lib/sheetAction";
-import { buildPourPlan, curingFromBatches, hoursFor, readTarget, type Batch, type MakeRow } from "@/lib/pourPlan";
+import { buildPourPlan, curingFromBatches, hoursFor, readPriority, readTarget, type Batch, type MakeRow, type OpenOrder } from "@/lib/pourPlan";
 
 // Morning overview: what needs packing, what's overdue, what's out of stock,
 // and how the website did yesterday. Everything links through to the detail page.
@@ -88,6 +88,8 @@ export default function TodayPage() {
   const [makeRows, setMakeRows] = useState<MakeRow[] | null>(null);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [target, setTarget] = useState(180);
+  const [makeOrders, setMakeOrders] = useState<OpenOrder[]>([]);
+  const [priority, setPriority] = useState<string[]>([]);
 
   useEffect(() => {
     const json = (url: string) =>
@@ -109,10 +111,14 @@ export default function TodayPage() {
         setItems(Array.isArray(data.items) ? data.items : []);
       })
       .catch(() => setError("Couldn't load stock"));
-    Promise.resolve().then(() => setTarget(readTarget()));
-    Promise.all([sheetAction<{ rows: MakeRow[] }>("getMakeList"), sheetAction<{ batches: Batch[] }>("getBatches")])
+    Promise.resolve().then(() => {
+      setTarget(readTarget());
+      setPriority(readPriority());
+    });
+    Promise.all([sheetAction<{ rows: MakeRow[]; openOrders: OpenOrder[] }>("getMakeList"), sheetAction<{ batches: Batch[] }>("getBatches")])
       .then(([make, prod]) => {
         setMakeRows(make.success ? make.rows || [] : []);
+        setMakeOrders(make.success ? make.openOrders || [] : []);
         setBatches(prod.success ? prod.batches || [] : []);
       })
       .catch(() => setMakeRows([]));
@@ -138,9 +144,18 @@ export default function TodayPage() {
   const plan = useMemo(
     () =>
       makeRows && items
-        ? buildPourPlan({ rows: makeRows, stock: items, curingBySku: curingFromBatches(batches), targetBaits: target, notSelling })
+        ? buildPourPlan({
+            rows: makeRows,
+            stock: items,
+            curingBySku: curingFromBatches(batches),
+            targetBaits: target,
+            notSelling,
+            priority: priority
+              .map((n) => makeOrders.find((o) => o.orderNumber === n))
+              .filter((o): o is OpenOrder => Boolean(o)),
+          })
         : null,
-    [makeRows, items, batches, target, notSelling]
+    [makeRows, items, batches, target, notSelling, priority, makeOrders]
   );
 
   const daily = stats?.daily || [];
@@ -219,6 +234,7 @@ export default function TodayPage() {
                     {g.lines.map((l) => (
                       <li key={l.key} className="flex justify-between gap-2">
                         <span className="min-w-0 truncate text-gray-300">
+                          {l.reason === "priority" && <span className="mr-1 text-orange-400">★</span>}
                           {l.reason === "order" && <span className="mr-1 text-yellow-400">●</span>}
                           {l.reason === "out" && <span className="mr-1 text-red-400">●</span>}
                           {l.name}
@@ -232,6 +248,11 @@ export default function TodayPage() {
             </ol>
           )}
           <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+            {priority.length > 0 && (
+              <span>
+                <span className="text-orange-400">★</span> do first: {priority.join(", ")}
+              </span>
+            )}
             <span><span className="text-yellow-400">●</span> for an order</span>
             <span><span className="text-red-400">●</span> sold out</span>
             {plan && plan.laterPacks > 0 && <span>{plan.laterPacks} more packs waiting for tomorrow</span>}

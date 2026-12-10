@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminNav from "../AdminNav";
 import { sheetAction } from "@/lib/sheetAction";
-import { buildPourPlan, hoursFor, readTarget, TARGET_KEY, BAITS_PER_HOUR } from "@/lib/pourPlan";
+import { buildPourPlan, hoursFor, readTarget, readPriority, savePriority, TARGET_KEY, BAITS_PER_HOUR } from "@/lib/pourPlan";
 
 // What to make for open orders: every bait on orders that aren't packed yet,
 // against what's on the shelf. "Make" = packs short.
@@ -71,6 +71,7 @@ export default function MakePage() {
   const [target, setTarget] = useState(180);
   const [notSelling, setNotSelling] = useState<string[]>([]);
   const [showLater, setShowLater] = useState(false);
+  const [priority, setPriority] = useState<string[]>([]);
   const [stock, setStock] = useState<StockItem[]>([]);
   const [curingBySku, setCuringBySku] = useState<Record<string, number>>({});
   const [curingTotal, setCuringTotal] = useState(0); // all packs to come from open batches
@@ -115,6 +116,7 @@ export default function MakePage() {
   useEffect(() => {
     Promise.resolve().then(() => {
       setTarget(readTarget());
+      setPriority(readPriority());
       try {
         const saved = JSON.parse(localStorage.getItem("gb_stock_not_selling") || "[]");
         setNotSelling(Array.isArray(saved) ? saved : []);
@@ -124,6 +126,11 @@ export default function MakePage() {
     });
     load();
   }, []);
+
+  function changePriority(list: string[]) {
+    setPriority(list);
+    savePriority(list);
+  }
 
   function saveTarget(n: number) {
     setTarget(n);
@@ -239,8 +246,18 @@ export default function MakePage() {
       });
   }, [rows, openOrders, curingBySku]);
   const plan = useMemo(
-    () => buildPourPlan({ rows, stock, curingBySku, targetBaits: target, notSelling }),
-    [rows, stock, curingBySku, target, notSelling]
+    () =>
+      buildPourPlan({
+        rows,
+        stock,
+        curingBySku,
+        targetBaits: target,
+        notSelling,
+        priority: priority
+          .map((n) => openOrders.find((o) => o.orderNumber === n))
+          .filter((o): o is OpenOrder => Boolean(o)),
+      }),
+    [rows, stock, curingBySku, target, notSelling, priority, openOrders]
   );
   const [openCards, setOpenCards] = useState<Record<string, boolean>>({});
 
@@ -304,6 +321,9 @@ export default function MakePage() {
             <TodayPlan
               key={target}
               plan={plan}
+              openOrders={openOrders}
+              priority={priority}
+              onPriority={changePriority}
               target={target}
               onTarget={saveTarget}
               showLater={showLater}
@@ -554,6 +574,7 @@ export default function MakePage() {
 }
 
 const REASON = {
+  priority: { text: "DO FIRST", cls: "bg-orange-500/20 text-orange-300" },
   order: { text: "ORDER", cls: "bg-yellow-500/15 text-yellow-400" },
   out: { text: "SOLD OUT", cls: "bg-red-500/15 text-red-400" },
   par: { text: "TO PAR", cls: "bg-green-500/10 text-green-400" },
@@ -565,7 +586,13 @@ function TodayPlan({
   onTarget,
   showLater,
   onToggleLater,
+  openOrders,
+  priority,
+  onPriority,
 }: {
+  openOrders: OpenOrder[];
+  priority: string[];
+  onPriority: (list: string[]) => void;
   plan: ReturnType<typeof buildPourPlan>;
   target: number;
   onTarget: (n: number) => void;
@@ -603,6 +630,45 @@ function TodayPlan({
         </label>
       </div>
 
+      <div className="mb-5 rounded-2xl border border-orange-500/30 bg-black p-4">
+        <p className="text-xs font-bold tracking-widest text-orange-300">DO FIRST</p>
+        <p className="mb-3 text-xs text-gray-500">
+          Pinned orders go to the top of the list in full. The rest of the session fills up as normal.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {priority.map((n) => {
+            const o = openOrders.find((x) => x.orderNumber === n);
+            return (
+              <span key={n} className="flex items-center gap-2 rounded-xl bg-orange-500/20 px-3 py-1.5 text-sm font-bold text-orange-200">
+                {n}
+                {o?.customer ? ` · ${o.customer}` : o ? "" : " (closed)"}
+                <button
+                  onClick={() => onPriority(priority.filter((x) => x !== n))}
+                  className="text-orange-300 hover:text-white"
+                  aria-label={`Unpin ${n}`}
+                >
+                  ✕
+                </button>
+              </span>
+            );
+          })}
+          <select
+            value=""
+            onChange={(e) => e.target.value && onPriority([...priority, e.target.value])}
+            className="rounded-xl border border-orange-500/40 bg-black px-3 py-1.5 text-sm font-bold text-orange-200"
+          >
+            <option value="">+ Pin an order…</option>
+            {openOrders
+              .filter((o) => !priority.includes(o.orderNumber))
+              .map((o) => (
+                <option key={o.orderNumber} value={o.orderNumber}>
+                  {o.orderNumber} · {o.customer || "—"}
+                </option>
+              ))}
+          </select>
+        </div>
+      </div>
+
       {plan.today.length === 0 ? (
         <p className="rounded-2xl border border-green-500/30 bg-green-500/5 p-8 text-center font-bold text-green-400">
           ✔ Nothing to pour: orders are covered and the shelf is at PAR.
@@ -627,7 +693,7 @@ function TodayPlan({
                       <p className="truncate text-sm font-bold">{l.name}</p>
                       <p className="truncate text-xs text-gray-500">
                         <span className={`mr-2 rounded px-1.5 py-0.5 font-bold ${REASON[l.reason].cls}`}>{REASON[l.reason].text}</span>
-                        {l.reason === "order"
+                        {l.reason === "order" || l.reason === "priority"
                           ? (l.orders || []).join(", ")
                           : `shelf ${l.shelf} · par ${l.par}`}
                       </p>

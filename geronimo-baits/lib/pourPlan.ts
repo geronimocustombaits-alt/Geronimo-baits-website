@@ -1,5 +1,6 @@
 // Daily pour plan: what to pour in today's session, capped at a bait target.
-// Priority: 1) packs short for open orders, 2) out-of-stock items with a PAR,
+// Priority: 0) orders pinned as "do first" (always in full),
+// 1) packs short for open orders, 2) out-of-stock items with a PAR,
 // 3) the rest of what's below PAR (emptiest shelf first). Colours already in
 // today's mix are preferred so one plastisol mix does more work.
 // Curing packs from open Production batches are already counted.
@@ -7,6 +8,10 @@
 export const DEFAULT_TARGET_BAITS = 180; // ~2 h session (stickbaits, Dec 2026)
 export const BAITS_PER_HOUR = 90;
 export const TARGET_KEY = "gb_pour_target";
+export const PRIORITY_KEY = "gb_pour_priority";
+
+export type OrderLine = { sku: string; label: string; qty: number };
+export type OpenOrder = { orderNumber: string; customer: string; date?: string; lines?: OrderLine[] };
 
 export type MakeRow = {
   sku: string;
@@ -31,7 +36,7 @@ export type PlanLine = {
   packs: number;
   perPack: number;
   baits: number;
-  reason: "order" | "out" | "par";
+  reason: "priority" | "order" | "out" | "par";
   orders?: string[];
   shelf?: number;
   par?: number;
@@ -74,13 +79,59 @@ export function buildPourPlan({
   curingBySku,
   targetBaits,
   notSelling = [],
+  priority = [],
 }: {
   rows: MakeRow[];
   stock: StockItem[];
   curingBySku: Record<string, number>;
   targetBaits: number;
   notSelling?: string[];
+  priority?: OpenOrder[];
 }): PourPlan {
+  // 0) Pinned orders get the shelf and curing packs first; the rest is poured
+  const shelfLeft: Record<string, number> = {};
+  const trackedSkus = new Set<string>();
+  rows.forEach((r) => {
+    const key = (r.sku || "").toUpperCase();
+    if (!key || !r.tracked || r.custom) return;
+    trackedSkus.add(key);
+    shelfLeft[key] = Math.max(r.left, 0);
+  });
+  const curingLeft = { ...curingBySku };
+  const priorityMake: Record<string, number> = {};
+  const priorityLines: PlanLine[] = [];
+  priority.forEach((o) =>
+    (o.lines || []).forEach((l, i) => {
+      const key = (l.sku || "").toUpperCase();
+      let rest = l.qty;
+      if (trackedSkus.has(key)) {
+        const a = Math.min(rest, shelfLeft[key] || 0);
+        shelfLeft[key] -= a;
+        rest -= a;
+        const b = Math.min(rest, curingLeft[key] || 0);
+        curingLeft[key] = (curingLeft[key] || 0) - b;
+        rest -= b;
+      }
+      if (rest <= 0) return;
+      if (key) priorityMake[key] = (priorityMake[key] || 0) + rest;
+      const perPack = packSizeOf(l.sku);
+      const parts = l.label.split(" – ");
+      const custom = /-CC-/i.test(key);
+      const stockColour = stock.find((s) => s.sku.toUpperCase() === key)?.colour;
+      priorityLines.push({
+        key: `x-${o.orderNumber}-${key || i}`,
+        sku: l.sku,
+        name: parts[0]?.trim() || l.label,
+        colour: custom ? "Custom colours" : stockColour || (parts.length > 1 ? parts[parts.length - 1].trim() : "Other"),
+        packs: rest,
+        perPack,
+        baits: rest * perPack,
+        reason: "priority",
+        orders: [`${o.orderNumber}${o.customer ? ` · ${o.customer}` : ""}`],
+      });
+    })
+  );
+
   // 1) Order shortages, after shelf and curing
   const orderMake: Record<string, number> = {};
   const neededBySku: Record<string, number> = {};
@@ -89,9 +140,10 @@ export function buildPourPlan({
     const key = (r.sku || "").toUpperCase();
     if (key) neededBySku[key] = (neededBySku[key] || 0) + r.needed;
     const curing = key ? curingBySku[key] || 0 : 0;
-    const make = Math.max(r.short - curing, 0);
+    const fullMake = Math.max(r.short - curing, 0);
+    if (key) orderMake[key] = (orderMake[key] || 0) + fullMake;
+    const make = Math.max(fullMake - (key ? priorityMake[key] || 0 : 0), 0);
     if (!make) return;
-    if (key) orderMake[key] = (orderMake[key] || 0) + make;
     const perPack = r.baitsPerPack || packSizeOf(r.sku);
     orderLines.push({
       key: `o-${key || i}`,
@@ -132,7 +184,7 @@ export function buildPourPlan({
       });
     });
 
-  const orderColours = new Set(orderLines.map((l) => l.colour));
+  const orderColours = new Set([...priorityLines, ...orderLines].map((l) => l.colour));
   parLines.sort(
     (a, b) =>
       Number(b.reason === "out") - Number(a.reason === "out") ||
@@ -145,6 +197,11 @@ export function buildPourPlan({
   let room = Math.max(targetBaits, 0);
   const today: PlanLine[] = [];
   const later: PlanLine[] = [];
+  priorityLines.forEach((l) => {
+    today.push(l);
+    room -= l.baits;
+  });
+  room = Math.max(room, 0);
   const take = (l: PlanLine) => {
     if (!l.perPack) {
       // Unknown pack size (custom / no SKU): orders always go on today's list
@@ -172,13 +229,34 @@ export function buildPourPlan({
   });
   const sum = (ls: PlanLine[], k: "baits" | "packs") => ls.reduce((t, l) => t + l[k], 0);
   return {
-    today: [...groups.values()].sort((a, b) => b.baits - a.baits || a.colour.localeCompare(b.colour)),
+    today: [...groups.values()].sort(
+      (a, b) =>
+        Number(b.lines.some((l) => l.reason === "priority")) - Number(a.lines.some((l) => l.reason === "priority")) ||
+        b.baits - a.baits ||
+        a.colour.localeCompare(b.colour)
+    ),
     todayBaits: sum(today, "baits"),
     todayPacks: sum(today, "packs"),
     later,
     laterBaits: sum(later, "baits"),
     laterPacks: sum(later, "packs"),
   };
+}
+
+export function readPriority(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(PRIORITY_KEY) || "[]");
+    return Array.isArray(v) ? v.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+export function savePriority(list: string[]) {
+  try {
+    localStorage.setItem(PRIORITY_KEY, JSON.stringify(list));
+  } catch {
+    /* storage unavailable */
+  }
 }
 
 export function readTarget() {
