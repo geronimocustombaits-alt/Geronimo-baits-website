@@ -46,7 +46,7 @@ export default function Home() {
             <a href="#gallery" className="hover:text-green-500">
               GALLERY
             </a>
-            <a href="#stockists" className="hover:text-green-500">
+            <a href="#stockists" className="font-black text-green-500 hover:text-green-300">
               STOCK US
             </a>
             <a href="#contact" className="hover:text-green-500">
