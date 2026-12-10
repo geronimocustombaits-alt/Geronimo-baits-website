@@ -12,11 +12,39 @@ import { usePathname } from "next/navigation";
 // Code can also call trackEvent("add_to_cart") directly.
 //
 // Share / ambassador links:
-//   ?ref=JJ01         → counted under that ambassador (and pre-fills the code at checkout)
+//   ?ref=JJ01         → counted under that ambassador, and the code is pre-filled at
+//                       checkout for the next 15 days on that device
 //   ?s=fb / ?utm_source=instagram → counted under that source
 
 const VISIT_KEY = "gb-visit";
 export const AMBASSADOR_KEY = "gb-ref";
+// How long an ambassador's code is remembered after someone clicks their link.
+const AMBASSADOR_DAYS = 15;
+
+// Remember the code (with the date it was clicked) on this device.
+function rememberAmbassador(code: string) {
+  try {
+    localStorage.setItem(AMBASSADOR_KEY, JSON.stringify({ code: code.toUpperCase(), at: Date.now() }));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+// The ambassador code from a link clicked in the last 15 days, or "".
+// The newest link wins if someone clicks two ambassadors' links.
+export function getAmbassadorCode(): string {
+  try {
+    const saved = JSON.parse(localStorage.getItem(AMBASSADOR_KEY) || "null");
+    if (!saved?.code) return "";
+    if (Date.now() - Number(saved.at || 0) > AMBASSADOR_DAYS * 86400000) {
+      localStorage.removeItem(AMBASSADOR_KEY);
+      return "";
+    }
+    return String(saved.code);
+  } catch {
+    return "";
+  }
+}
 
 function send(payload: Record<string, unknown>) {
   try {
@@ -58,7 +86,7 @@ export default function Tracker() {
     try {
       const params = new URLSearchParams(window.location.search);
       const ref = (params.get("ref") || "").trim();
-      if (ref) sessionStorage.setItem(AMBASSADOR_KEY, ref.toUpperCase());
+      if (ref) rememberAmbassador(ref);
       tag = ref ? `amb:${ref}` : params.get("utm_source") || params.get("s") || "";
       first = !sessionStorage.getItem(VISIT_KEY);
       if (first) sessionStorage.setItem(VISIT_KEY, "1");

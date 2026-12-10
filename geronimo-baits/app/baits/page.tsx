@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "../components/Icons";
-import { AMBASSADOR_KEY, trackEvent } from "../components/Tracker";
+import { getAmbassadorCode, trackEvent } from "../components/Tracker";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -155,8 +155,8 @@ function BaitsContent() {
         if (saved.locker) setLocker(saved.locker);
         if (saved.address) setAddress(saved.address);
       }
-      // Came in on an ambassador link (?ref=CODE): fill in their code.
-      const ambassador = sessionStorage.getItem(AMBASSADOR_KEY);
+      // Clicked an ambassador link (?ref=CODE) in the last 15 days: fill in their code.
+      const ambassador = getAmbassadorCode();
       if (ambassador && !saved?.referralCode) setReferralCode(ambassador);
     } catch {
       // Storage unavailable (private window etc.): start with an empty cart.
