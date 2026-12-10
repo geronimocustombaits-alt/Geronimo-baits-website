@@ -1,5 +1,8 @@
 import CursorGlow from "./components/CursorGlow";
 import WeeklyBaitBanner from "./components/WeeklyBaitBanner";
+
+// Set to true to bring the "bait of the week" banner back.
+const SHOW_WEEKLY_BAIT = false;
 import fs from "fs";
 import path from "path";
 import { LegalLinks } from "./components/SiteFooter";
@@ -115,7 +118,7 @@ export default function Home() {
           </div>
 
           {/* WEEKLY BAIT DROP */}
-          <WeeklyBaitBanner />
+          {SHOW_WEEKLY_BAIT && <WeeklyBaitBanner />}
         </div>
       </section>
 
