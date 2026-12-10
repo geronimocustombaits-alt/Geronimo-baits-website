@@ -46,6 +46,9 @@ export default function Home() {
             <a href="#gallery" className="hover:text-green-500">
               GALLERY
             </a>
+            <a href="#stockists" className="hover:text-green-500">
+              STOCK US
+            </a>
             <a href="#contact" className="hover:text-green-500">
               CONTACT
             </a>
@@ -396,6 +399,64 @@ export default function Home() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* STOCKISTS: tackle shops that want to stock Geronimo */}
+      <section
+        id="stockists"
+        className="scroll-mt-24 border-y border-green-500/20 bg-gradient-to-b from-black via-green-950/30 to-black px-6 py-24"
+      >
+        <div className="mx-auto max-w-4xl rounded-3xl border border-green-500/40 bg-black/70 p-8 text-center md:p-12">
+          <p className="text-sm font-bold tracking-[0.35em] text-green-500">
+            FOR TACKLE SHOPS
+          </p>
+
+          <h2 className="mt-4 text-4xl font-black md:text-5xl">
+            OWN A FISHING SHOP?
+            <br />
+            <span className="text-green-500">STOCK GERONIMO.</span>
+          </h2>
+
+          <p className="mx-auto mt-6 max-w-2xl text-lg text-gray-300">
+            Handmade South African soft plastics your customers will come back
+            for. We supply tackle shops at dealer prices, with ready-to-hang
+            packs in our core colours.
+          </p>
+
+          <div className="mx-auto mt-8 grid max-w-2xl gap-4 text-left sm:grid-cols-3">
+            {[
+              ["DEALER PRICING", "Wholesale prices for shops"],
+              ["CORE RANGE", "Proven baits and colours"],
+              ["DIRECT SUPPLY", "Order straight from the maker"],
+            ].map(([title, text]) => (
+              <div key={title} className="rounded-2xl border border-green-500/20 bg-black/60 p-4">
+                <p className="font-black text-green-500">{title}</p>
+                <p className="mt-1 text-sm text-gray-400">{text}</p>
+              </div>
+            ))}
+          </div>
+
+          <a
+            href={`https://wa.me/27675380595?text=${encodeURIComponent(
+              "Hi Geronimo Baits, I own a fishing shop and I'm interested in stocking your baits.\n\nShop name:\nTown:\nMy name:"
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-10 inline-block rounded-2xl bg-green-500 px-10 py-5 text-xl font-black text-black transition hover:scale-105 hover:bg-green-400"
+          >
+            💬 MESSAGE US ABOUT STOCKING
+          </a>
+
+          <p className="mt-4 text-sm text-gray-500">
+            Prefer email?{" "}
+            <a
+              href="mailto:geronimocustombaits@gmail.com?subject=Stocking%20Geronimo%20Baits"
+              className="text-green-500 underline hover:text-green-400"
+            >
+              geronimocustombaits@gmail.com
+            </a>
+          </p>
         </div>
       </section>
 
