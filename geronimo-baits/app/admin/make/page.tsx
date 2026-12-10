@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminNav from "../AdminNav";
 import { sheetAction } from "@/lib/sheetAction";
+import { buildPourPlan, hoursFor, readTarget, TARGET_KEY, BAITS_PER_HOUR } from "@/lib/pourPlan";
 
 // What to make for open orders: every bait on orders that aren't packed yet,
 // against what's on the shelf. "Make" = packs short.
@@ -66,7 +67,10 @@ export default function MakePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showCovered, setShowCovered] = useState(false);
-  const [view, setView] = useState<"bait" | "colour" | "order" | "par">("bait");
+  const [view, setView] = useState<"today" | "bait" | "colour" | "order" | "par">("today");
+  const [target, setTarget] = useState(180);
+  const [notSelling, setNotSelling] = useState<string[]>([]);
+  const [showLater, setShowLater] = useState(false);
   const [stock, setStock] = useState<StockItem[]>([]);
   const [curingBySku, setCuringBySku] = useState<Record<string, number>>({});
   const [curingTotal, setCuringTotal] = useState(0); // all packs to come from open batches
@@ -109,8 +113,26 @@ export default function MakePage() {
   }
 
   useEffect(() => {
+    Promise.resolve().then(() => {
+      setTarget(readTarget());
+      try {
+        const saved = JSON.parse(localStorage.getItem("gb_stock_not_selling") || "[]");
+        setNotSelling(Array.isArray(saved) ? saved : []);
+      } catch {
+        /* storage unavailable */
+      }
+    });
     load();
   }, []);
+
+  function saveTarget(n: number) {
+    setTarget(n);
+    try {
+      localStorage.setItem(TARGET_KEY, String(n));
+    } catch {
+      /* storage unavailable */
+    }
+  }
 
   const short = rows.filter((r) => r.short > 0);
   const covered = rows.filter((r) => r.short === 0);
@@ -216,6 +238,10 @@ export default function MakePage() {
         };
       });
   }, [rows, openOrders, curingBySku]);
+  const plan = useMemo(
+    () => buildPourPlan({ rows, stock, curingBySku, targetBaits: target, notSelling }),
+    [rows, stock, curingBySku, target, notSelling]
+  );
   const [openCards, setOpenCards] = useState<Record<string, boolean>>({});
 
   const customerFor = (orderNumber: string) => openOrders.find((o) => o.orderNumber === orderNumber)?.customer || "";
@@ -245,6 +271,7 @@ export default function MakePage() {
               <div className="flex rounded-xl border border-green-500/40 p-1 text-xs font-bold">
                 {(
                   [
+                    ["today", "TODAY"],
                     ["bait", "PER BAIT"],
                     ["colour", "PER COLOUR"],
                     ["order", "PER ORDER"],
@@ -273,6 +300,15 @@ export default function MakePage() {
 
           {loading ? (
             <p className="p-8 text-center text-gray-400">Working it out...</p>
+          ) : view === "today" ? (
+            <TodayPlan
+              key={target}
+              plan={plan}
+              target={target}
+              onTarget={saveTarget}
+              showLater={showLater}
+              onToggleLater={() => setShowLater((v) => !v)}
+            />
           ) : view === "order" ? (
             byOrder.length === 0 ? (
               <p className="p-8 text-center text-gray-400">No open orders.</p>
@@ -492,7 +528,7 @@ export default function MakePage() {
             </div>
           )}
 
-          {view !== "par" && covered.length > 0 && (
+          {view !== "par" && view !== "today" && covered.length > 0 && (
             <div className="mt-6">
               <button onClick={() => setShowCovered((v) => !v)} className="text-xs font-bold text-gray-400">
                 {showCovered ? "▾" : "▸"} {covered.length} bait(s) on open orders already covered by the shelf
@@ -514,6 +550,132 @@ export default function MakePage() {
         </div>
       </section>
     </main>
+  );
+}
+
+const REASON = {
+  order: { text: "ORDER", cls: "bg-yellow-500/15 text-yellow-400" },
+  out: { text: "SOLD OUT", cls: "bg-red-500/15 text-red-400" },
+  par: { text: "TO PAR", cls: "bg-green-500/10 text-green-400" },
+} as const;
+
+function TodayPlan({
+  plan,
+  target,
+  onTarget,
+  showLater,
+  onToggleLater,
+}: {
+  plan: ReturnType<typeof buildPourPlan>;
+  target: number;
+  onTarget: (n: number) => void;
+  showLater: boolean;
+  onToggleLater: () => void;
+}) {
+  const [draft, setDraft] = useState(String(target));
+  const commit = () => {
+    const n = Number(draft.replace(/\D/g, ""));
+    if (n > 0) onTarget(n);
+    else setDraft(String(target));
+  };
+  return (
+    <div>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-green-500/20 bg-black p-4">
+        <div>
+          <p className="text-xs font-bold tracking-widest text-gray-400">TODAY&apos;S SESSION</p>
+          <p className="mt-1 text-3xl font-black text-yellow-400">
+            {plan.todayBaits} baits <span className="text-lg text-gray-400">· {plan.todayPacks} packs · {plan.today.length} colour{plan.today.length === 1 ? "" : "s"}</span>
+          </p>
+          <p className="text-xs font-bold text-gray-500">
+            ≈ {hoursFor(plan.todayBaits)} at ~{BAITS_PER_HOUR} baits/hour (stickbaits; craws and bombs are slower)
+          </p>
+        </div>
+        <label className="text-xs font-bold text-gray-400">
+          BAITS I CAN POUR TODAY
+          <input
+            inputMode="numeric"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            onBlur={commit}
+            onKeyDown={(e) => e.key === "Enter" && commit()}
+            className="mt-1 block w-32 rounded-xl border border-green-500/40 bg-black px-3 py-2 text-xl font-black text-white"
+          />
+        </label>
+      </div>
+
+      {plan.today.length === 0 ? (
+        <p className="rounded-2xl border border-green-500/30 bg-green-500/5 p-8 text-center font-bold text-green-400">
+          ✔ Nothing to pour: orders are covered and the shelf is at PAR.
+        </p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {plan.today.map((g, gi) => (
+            <div key={g.colour} className="rounded-2xl border border-green-500/20 bg-black p-4">
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h3 className="text-xl font-black text-green-400 md:text-2xl">
+                  <span className="mr-2 text-gray-500">{gi + 1}.</span>
+                  {g.colour}
+                </h3>
+                <span className="text-right text-xs font-bold text-gray-400">
+                  <span className="text-lg font-black text-yellow-400">{g.baits || "–"}</span> baits · {g.packs} packs
+                </span>
+              </div>
+              <ul className="divide-y divide-white/5">
+                {g.lines.map((l) => (
+                  <li key={l.key} className="flex items-center justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold">{l.name}</p>
+                      <p className="truncate text-xs text-gray-500">
+                        <span className={`mr-2 rounded px-1.5 py-0.5 font-bold ${REASON[l.reason].cls}`}>{REASON[l.reason].text}</span>
+                        {l.reason === "order"
+                          ? (l.orders || []).join(", ")
+                          : `shelf ${l.shelf} · par ${l.par}`}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-lg font-black text-yellow-400">{l.packs} packs</p>
+                      <p className="text-xs font-bold text-gray-400">{l.baits ? `${l.baits} baits` : "pack size?"}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-5 flex flex-wrap items-center gap-4">
+        <a
+          href="/admin/production"
+          className="rounded-xl bg-green-500 px-4 py-2 text-sm font-black text-black hover:bg-green-400"
+        >
+          LOG A POUR →
+        </a>
+        <p className="text-xs text-gray-500">Logged pours show as curing and drop off this list automatically.</p>
+      </div>
+
+      {plan.later.length > 0 && (
+        <div className="mt-6">
+          <button onClick={onToggleLater} className="text-xs font-bold text-gray-400">
+            {showLater ? "▾" : "▸"} Next up: {plan.laterPacks} packs · {plan.laterBaits} baits that didn&apos;t fit today
+          </button>
+          {showLater && (
+            <ul className="mt-3 grid gap-2 md:grid-cols-2">
+              {plan.later.map((l) => (
+                <li key={l.key} className="flex justify-between gap-3 rounded-xl border border-white/5 px-4 py-2 text-sm">
+                  <span className="min-w-0 truncate">
+                    <span className="font-bold">{l.colour}</span> <span className="text-gray-500">{l.name}</span>
+                  </span>
+                  <span className="shrink-0 text-gray-400">
+                    {l.packs} packs <span className={`ml-1 rounded px-1.5 py-0.5 text-xs font-bold ${REASON[l.reason].cls}`}>{REASON[l.reason].text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
