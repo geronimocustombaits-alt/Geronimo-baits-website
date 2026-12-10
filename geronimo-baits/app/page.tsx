@@ -335,9 +335,9 @@ export default async function Home() {
             ).map(([icon, title, text]) => (
               <div
                 key={title}
-                className="group rounded-3xl border border-green-500/20 bg-gradient-to-b from-zinc-950 to-black p-8 text-left transition hover:-translate-y-1 hover:border-green-500"
+                className="group rounded-3xl border border-green-500/20 bg-gradient-to-b from-zinc-950 to-black p-8 text-center transition hover:-translate-y-1 hover:border-green-500"
               >
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-green-500/40 bg-green-500/10 text-green-400 transition group-hover:bg-green-500 group-hover:text-black">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-green-500/40 bg-green-500/10 text-green-400 transition group-hover:bg-green-500 group-hover:text-black">
                   <Icon name={icon} className="h-8 w-8" />
                 </div>
                 <h3 className="mt-6 font-display text-2xl uppercase tracking-wide text-white">{title}</h3>
