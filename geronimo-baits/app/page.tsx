@@ -5,6 +5,7 @@ import WeeklyBaitBanner from "./components/WeeklyBaitBanner";
 const SHOW_WEEKLY_BAIT = false;
 import { LegalLinks } from "./components/SiteFooter";
 import CoreRange, { type SkuInfo } from "./components/CoreRange";
+import ShareButtons from "./components/ShareButtons";
 import { Icon, type IconName } from "./components/Icons";
 import { CORE_COLOURS, CONDITION_COLOURS, colourByCode } from "@/lib/coreRange";
 import { fetchShopProducts } from "@/lib/products";
@@ -97,6 +98,7 @@ export default async function Home() {
           <div className="mt-8 flex w-full flex-col justify-center gap-4 sm:w-auto sm:flex-row">
             <a
               href="#range"
+              data-track="shop_range"
               className="rounded-2xl bg-green-500 px-10 py-5 text-center font-condensed text-2xl font-bold uppercase tracking-wider text-black shadow-[0_0_30px_rgba(34,197,94,0.45)] transition hover:scale-105 hover:bg-green-400"
             >
               Shop the range
@@ -104,6 +106,7 @@ export default async function Home() {
 
             <a
               href="/baits?huntbox=true"
+              data-track="hunt_box"
               className="rounded-2xl border-2 border-green-500 bg-black/50 px-10 py-5 text-center font-condensed text-2xl font-bold uppercase tracking-wider text-green-400 backdrop-blur-md transition hover:scale-105 hover:bg-green-500 hover:text-black"
             >
               Build your Hunt Box
@@ -434,6 +437,7 @@ export default async function Home() {
 
                 <a
                   href={link}
+                  data-track="water_guide"
                   className="mt-auto block rounded-xl border border-green-500 bg-black px-4 py-4 text-center font-black tracking-wide text-green-500 transition hover:bg-green-500 hover:text-black"
                 >
                   {button} →
@@ -479,6 +483,7 @@ export default async function Home() {
         <div className="mt-12 text-center">
           <a
             href="/gallery"
+            data-track="view_gallery"
             className="inline-block rounded-2xl border-2 border-green-500 px-10 py-4 font-condensed text-xl font-bold uppercase tracking-wider text-green-400 transition hover:bg-green-500 hover:text-black"
           >
             View all {allPhotos.length} catches →
@@ -527,6 +532,7 @@ export default async function Home() {
             )}`}
             target="_blank"
             rel="noopener noreferrer"
+            data-track="stockist_enquiry"
             className="mt-10 inline-block rounded-2xl bg-green-500 px-10 py-5 text-xl font-black text-black transition hover:scale-105 hover:bg-green-400"
           >
             <Icon name="chat" className="mr-2 inline h-6 w-6 align-[-4px]" />MESSAGE US ABOUT STOCKING
@@ -560,6 +566,15 @@ export default async function Home() {
         >
           <Icon name="chat" className="mr-2 inline h-6 w-6 align-[-4px]" />CHAT WITH US
         </a>
+      </section>
+
+      {/* SHARE */}
+      <section className="border-t border-green-500/20 bg-black px-6 py-16 text-center">
+        <p className="font-condensed text-lg font-bold uppercase tracking-[0.4em] text-green-500">Know an angler?</p>
+        <h2 className="mt-3 text-4xl uppercase md:text-5xl">
+          Share the <span className="text-green-500">hunt</span>
+        </h2>
+        <ShareButtons className="mt-8" />
       </section>
 
       {/* FOOTER */}

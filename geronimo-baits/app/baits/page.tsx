@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "../components/Icons";
+import { AMBASSADOR_KEY, trackEvent } from "../components/Tracker";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -154,6 +155,9 @@ function BaitsContent() {
         if (saved.locker) setLocker(saved.locker);
         if (saved.address) setAddress(saved.address);
       }
+      // Came in on an ambassador link (?ref=CODE): fill in their code.
+      const ambassador = sessionStorage.getItem(AMBASSADOR_KEY);
+      if (ambassador && !saved?.referralCode) setReferralCode(ambassador);
     } catch {
       // Storage unavailable (private window etc.): start with an empty cart.
     }
@@ -276,6 +280,7 @@ function BaitsContent() {
 
   const addToCart = (product: Product) => {
     const stock = Number(product.stockQty);
+    trackEvent("add_to_cart");
 
     setCart((currentCart) => {
       const existingItem = currentCart.find((item) => item.sku === product.sku);
@@ -308,6 +313,7 @@ function BaitsContent() {
   const placeOrder = async () => {
     setCheckoutError("");
     setPlacingOrder(true);
+    trackEvent("checkout");
 
     try {
       const response = await fetch("/api/send-order", {
@@ -329,6 +335,7 @@ function BaitsContent() {
       const data = await response.json();
 
       if (data.success && data.paymentUrl) {
+        trackEvent("order_placed");
         try {
           localStorage.setItem(
             LAST_ORDER_KEY,

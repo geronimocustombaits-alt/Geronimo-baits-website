@@ -3,6 +3,7 @@ import Link from "next/link";
 import GalleryGrid from "../components/GalleryGrid";
 import { LegalFooter } from "../components/SiteFooter";
 import { listAllCatchPhotos } from "@/lib/gallery";
+import ShareButtons from "../components/ShareButtons";
 
 export const metadata: Metadata = {
   title: "Hunt Gallery",
@@ -68,10 +69,16 @@ export default async function GalleryPage() {
               href={`https://wa.me/27675380595?text=${encodeURIComponent("Hi Geronimo Baits, here's my catch for the Hunt Gallery!")}`}
               target="_blank"
               rel="noopener noreferrer"
+              data-track="send_catch"
               className="mt-8 inline-block rounded-2xl bg-green-500 px-10 py-4 font-condensed text-xl font-bold uppercase tracking-wider text-black transition hover:bg-green-400"
             >
               Send your catch
             </a>
+          </div>
+
+          <div className="mt-12 text-center">
+            <p className="font-condensed text-lg font-bold uppercase tracking-[0.3em] text-gray-400">Share the gallery</p>
+            <ShareButtons path="/gallery" text="Look at these bass caught on Geronimo Baits 🎣" className="mt-4" />
           </div>
         </div>
       </section>

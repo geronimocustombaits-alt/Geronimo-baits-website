@@ -74,6 +74,7 @@ function BaitCard({ bait, info }: { bait: CoreBait; info: SkuInfo }) {
                   key={c.code}
                   type="button"
                   onClick={() => setColourCode(c.code)}
+                  data-track="colour_swatch"
                   title={`${c.name}${out ? " (sold out)" : ""}`}
                   aria-label={`Show ${c.name}`}
                   aria-pressed={active}
@@ -97,6 +98,7 @@ function BaitCard({ bait, info }: { bait: CoreBait; info: SkuInfo }) {
 
         <a
           href={`/baits?bait=${bait.shopKey}`}
+          data-track="bait_card"
           className="mt-auto block pt-6"
         >
           <span className="block rounded-2xl bg-green-500 px-6 py-4 text-center font-condensed text-xl font-bold uppercase tracking-wider text-black transition group-hover:bg-green-400">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { trackEvent } from "./Tracker";
 
 // Grid of catch photos. Tap one to open it big; arrows / swipe to move,
 // Esc or tap outside to close.
@@ -36,7 +37,10 @@ export default function GalleryGrid({ photos }: { photos: string[] }) {
           <button
             key={url}
             type="button"
-            onClick={() => setOpen(index)}
+            onClick={() => {
+              setOpen(index);
+              trackEvent("gallery_open");
+            }}
             className="group mb-3 block w-full overflow-hidden rounded-2xl border border-green-500/20 bg-zinc-950 transition hover:border-green-500"
             aria-label={`Open catch photo ${index + 1}`}
           >
