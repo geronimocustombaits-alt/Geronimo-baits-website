@@ -266,7 +266,7 @@ export default async function Home() {
 
           <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
             <div className="grid grid-cols-2 gap-3">
-              {["catch-03", "catch-22", "catch-20", "catch-23"].map((name, i) => (
+              {["catch-03", "catch-31", "catch-20", "catch-23"].map((name, i) => (
                 <div
                   key={name}
                   className={`overflow-hidden rounded-2xl border border-green-500/30 ${i % 2 ? "translate-y-6" : ""}`}
@@ -274,7 +274,7 @@ export default async function Home() {
                   <img
                     src={`/catches/${name}.webp`}
                     alt="Bass caught on Geronimo Baits"
-                    className="aspect-[4/3] h-full w-full object-cover transition duration-700 hover:scale-105"
+                    className="aspect-[4/3] h-full w-full object-cover object-[50%_35%] transition duration-700 hover:scale-105"
                     loading="lazy"
                   />
                 </div>
