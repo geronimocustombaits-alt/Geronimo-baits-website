@@ -6,6 +6,22 @@ const SHOW_WEEKLY_BAIT = false;
 import fs from "fs";
 import path from "path";
 import { LegalLinks } from "./components/SiteFooter";
+import CoreRange, { type SkuInfo } from "./components/CoreRange";
+import { CORE_COLOURS, CONDITION_COLOURS, colourByCode } from "@/lib/coreRange";
+import { fetchShopProducts } from "@/lib/products";
+
+// Live price + stock for the homepage bait cards. If the sheet can't be read,
+// the cards still show (just without prices / sold-out badges).
+async function getSkuInfo(): Promise<SkuInfo> {
+  try {
+    const products = await fetchShopProducts();
+    return Object.fromEntries(
+      products.map((p) => [p.sku, { price: Number(p.price) || 0, stock: Number(p.stockQty) || 0 }])
+    );
+  } catch {
+    return {};
+  }
+}
 
 // Every photo in public/catches is shown in the Hunt Gallery automatically.
 // To add catches, drop .jpg / .jpeg / .png / .webp files into that folder.
@@ -22,8 +38,9 @@ function getCatchPhotos(): string[] {
   }
 }
 
-export default function Home() {
+export default async function Home() {
   const catchPhotos = getCatchPhotos();
+  const skuInfo = await getSkuInfo();
 
   return (
     <main className="min-h-screen overflow-hidden bg-black text-white">
@@ -39,6 +56,9 @@ export default function Home() {
           <div className="hidden gap-5 whitespace-nowrap text-sm font-bold tracking-[0.2em] md:flex lg:gap-10">
             <a href="#home" className="hover:text-green-500">
               HOME
+            </a>
+            <a href="#range" className="hover:text-green-500">
+              BAITS
             </a>
             <a href="#why" className="hover:text-green-500">
               WHY US
@@ -61,58 +81,52 @@ export default function Home() {
         </div>
       </nav>
 
-      {/* HERO */}
-      <section
-        id="home"
-        className="relative flex min-h-screen items-center justify-center overflow-hidden bg-black bg-cover bg-center px-6 text-center max-md:bg-[length:100%_auto] max-md:bg-[position:center_90px] max-md:bg-no-repeat"
-        style={{ backgroundImage: "url('/bg-main.webp')" }}
-      >
-        <div className="absolute inset-0 bg-black/70"></div>
+      {/* HERO: the Built to Hunt artwork, full width */}
+      <section id="home" className="relative overflow-hidden bg-black pt-[64px] sm:pt-[81px]">
+        <h1 className="sr-only">Geronimo Baits – handmade soft plastic baits, South Africa</h1>
 
-        <div className="absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-green-500/20 blur-[120px]"></div>
+        <div className="flex justify-center">
+          <div className="relative">
+            <img
+              src="/hero-built-to-hunt.webp"
+              alt="Geronimo Baits – Built to Hunt. We make it. Fish take it."
+              className="block h-auto w-full md:max-h-[max(440px,calc(100vh-250px))] md:w-auto"
+              fetchPriority="high"
+            />
+            {/* fade the artwork into the page */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-black to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-black to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-black to-transparent" />
+          </div>
+        </div>
 
-        <div className="relative z-20 flex w-full flex-col items-center pb-20 pt-72 md:pt-150">
-          <p className="text-2xl tracking-[0.4em] text-green-500">
-            BUILT TO HUNT
+        <div className="relative z-10 mx-auto -mt-2 flex max-w-5xl flex-col items-center px-6 pb-16 text-center md:-mt-2">
+          <p className="max-w-2xl font-condensed text-xl font-semibold uppercase tracking-[0.2em] text-gray-300 md:text-2xl">
+            Hand-poured soft plastics · Made in SA
           </p>
 
-          <h1 className="mt-6 text-6xl font-black md:text-8xl">
-            GERONIMO BAITS
-          </h1>
-
-          <p className="mt-8 max-w-3xl text-xl text-gray-300">
-            Handmade soft plastics built in South Africa and tested where it
-            counts.
-          </p>
-
-          <div className="mt-12 flex flex-wrap justify-center gap-6">
+          <div className="mt-8 flex w-full flex-col justify-center gap-4 sm:w-auto sm:flex-row">
             <a
-              href="/baits"
-              className="rounded-2xl bg-green-500 px-10 py-5 text-xl font-black text-black transition hover:scale-105 hover:bg-green-400"
+              href="#range"
+              className="rounded-2xl bg-green-500 px-10 py-5 text-center font-condensed text-2xl font-bold uppercase tracking-wider text-black shadow-[0_0_30px_rgba(34,197,94,0.45)] transition hover:scale-105 hover:bg-green-400"
             >
-              VIEW BAITS
+              Shop the range
             </a>
 
             <a
               href="/baits?huntbox=true"
-              className="rounded-2xl border border-green-500 bg-black/40 px-10 py-5 text-xl font-black text-green-500 backdrop-blur-md transition hover:scale-105 hover:bg-green-500 hover:text-black"
+              className="rounded-2xl border-2 border-green-500 bg-black/50 px-10 py-5 text-center font-condensed text-2xl font-bold uppercase tracking-wider text-green-400 backdrop-blur-md transition hover:scale-105 hover:bg-green-500 hover:text-black"
             >
-              BUILD YOUR HUNT BOX
+              Build your Hunt Box
             </a>
+          </div>
 
-            <a
-              href="https://wa.me/27675380595"
-              target="_blank"
-              className="rounded-2xl border border-green-500 bg-black/40 px-10 py-5 text-xl font-black text-white backdrop-blur-md transition hover:bg-green-500 hover:text-black"
-            >
-              💬 CHAT WITH US
+          <div className="mt-6 flex flex-wrap justify-center gap-x-8 gap-y-2 font-condensed text-lg font-semibold uppercase tracking-wider">
+            <a href="https://wa.me/27675380595" target="_blank" rel="noopener noreferrer" className="text-gray-300 transition hover:text-green-400">
+              💬 Chat with us
             </a>
-
-            <a
-              href="/remelt-zone"
-              className="rounded-2xl border border-green-500 bg-black/40 px-10 py-5 text-xl font-black text-orange-500 backdrop-blur-md transition hover:bg-green-500 hover:text-black"
-            >
-              ♻️ REMELT ZONE
+            <a href="/remelt-zone" className="text-orange-400 transition hover:text-orange-300">
+              ♻️ Remelt Zone
             </a>
           </div>
 
@@ -136,6 +150,76 @@ export default function Home() {
               {text}
             </span>
           ))}
+        </div>
+      </section>
+
+      {/* CORE HUNT RANGE */}
+      <section id="range" className="scroll-mt-20 px-6 py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-12 text-center">
+            <p className="font-condensed text-lg font-bold uppercase tracking-[0.4em] text-green-500">
+              The core hunt range
+            </p>
+            <h2 className="mt-3 text-6xl uppercase md:text-7xl">
+              Four baits. <span className="text-green-500">Zero filler.</span>
+            </h2>
+            <p className="mx-auto mt-5 max-w-2xl text-lg text-gray-300">
+              Every one hand-poured in small batches and fished hard on South
+              African dams before it earns a place in the range. Tap a colour to
+              see it<span className="sm:hidden">, swipe for more</span>.
+            </p>
+          </div>
+
+          <CoreRange info={skuInfo} />
+        </div>
+      </section>
+
+      {/* SIGNATURE COLOURS */}
+      <section id="colours" className="relative overflow-hidden border-y border-green-500/15 bg-gradient-to-b from-black via-green-950/25 to-black px-6 py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-12 text-center">
+            <p className="font-condensed text-lg font-bold uppercase tracking-[0.4em] text-green-500">
+              Signature colours
+            </p>
+            <h2 className="mt-3 text-6xl uppercase md:text-7xl">
+              Named for <span className="text-green-500">SA waters</span>
+            </h2>
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {CORE_COLOURS.map((colour) => (
+              <div
+                key={colour.code}
+                className="group overflow-hidden rounded-3xl border border-white/10 bg-black transition hover:border-green-500/70"
+              >
+                <div className="relative aspect-square overflow-hidden">
+                  <img
+                    src={`/colours/${colour.code}.webp`}
+                    alt={`${colour.name} colour close-up`}
+                    className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/10 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-6">
+                    <h3 className="font-display text-4xl uppercase leading-none text-white">
+                      {colour.name}
+                    </h3>
+                    {colour.was && (
+                      <p className="mt-1 font-condensed text-base font-semibold uppercase tracking-wider text-gray-400">
+                        ({colour.was})
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="p-6 pt-4">
+                  <p className="text-gray-300">{colour.story}</p>
+                  <p className="mt-4 font-condensed text-base font-bold uppercase tracking-widest text-green-400">
+                    {colour.bestFor}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -180,12 +264,20 @@ export default function Home() {
           </div>
 
           <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
-            <div className="relative h-[280px] overflow-hidden rounded-3xl border border-green-500/30 bg-black/60 shadow-[0_0_35px_rgba(0,255,100,0.16)] md:h-[300px] lg:h-[320px]">
-              <img
-                src="/about-baits.webp"
-                alt="Geronimo Baits"
-                className="h-full w-full object-contain transition duration-700 hover:scale-105"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              {["catch-03", "catch-22", "catch-20", "catch-23"].map((name, i) => (
+                <div
+                  key={name}
+                  className={`overflow-hidden rounded-2xl border border-green-500/30 ${i % 2 ? "translate-y-6" : ""}`}
+                >
+                  <img
+                    src={`/catches/${name}.webp`}
+                    alt="Bass caught on Geronimo Baits"
+                    className="aspect-[4/3] h-full w-full object-cover transition duration-700 hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
+              ))}
             </div>
 
             <div>
@@ -346,17 +438,40 @@ export default function Home() {
             ].map(([icon, title, text, link, button]) => (
               <div
                 key={title}
-                className="rounded-3xl border border-green-500/20 bg-black/60 p-8 backdrop-blur-sm transition hover:border-green-500"
+                className="flex flex-col rounded-3xl border border-green-500/20 bg-black/60 p-8 backdrop-blur-sm transition hover:border-green-500"
               >
                 <div className="mb-4 text-5xl">{icon}</div>
 
-                <h3 className="text-2xl font-black">{title}</h3>
+                <h3 className="font-display text-3xl uppercase tracking-wide">{title}</h3>
 
                 <p className="mt-4 text-gray-400">{text}</p>
 
+                <p className="mt-6 font-condensed text-sm font-bold uppercase tracking-widest text-gray-500">
+                  Throw these colours
+                </p>
+                <div className="mb-6 mt-3 space-y-2">
+                  {(CONDITION_COLOURS[link.split("=")[1]] || []).map((code) => {
+                    const colour = colourByCode(code);
+                    if (!colour) return null;
+                    return (
+                      <div key={code} className="flex items-center gap-3">
+                        <img
+                          src={`/colours/${code}.webp`}
+                          alt=""
+                          className="h-9 w-9 rounded-full border border-white/20 object-cover"
+                          loading="lazy"
+                        />
+                        <span className="font-condensed text-lg font-bold uppercase tracking-wide text-white">
+                          {colour.name}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
                 <a
                   href={link}
-                  className="mt-6 block rounded-xl border border-green-500 bg-black px-4 py-4 text-center font-black tracking-wide text-green-500 transition hover:bg-green-500 hover:text-black"
+                  className="mt-auto block rounded-xl border border-green-500 bg-black px-4 py-4 text-center font-black tracking-wide text-green-500 transition hover:bg-green-500 hover:text-black"
                 >
                   {icon} {button} →
                 </a>

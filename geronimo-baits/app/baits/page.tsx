@@ -216,7 +216,11 @@ function BaitsContent() {
     });
 
   const condition = searchParams.get("condition");
-  const conditionCategory = condition
+  // ?bait=warviper (from the homepage bait cards) opens that bait's category.
+  const baitParam = (searchParams.get("bait") || "").toLowerCase();
+  const conditionCategory = baitParam
+    ? categories.find((c) => cleanText(c).includes(baitParam))
+    : condition
     ? categories.find((c) => cleanText(c).includes(CONDITION_CATEGORY[condition] || "~"))
     : undefined;
 
@@ -402,9 +406,8 @@ function BaitsContent() {
           </h3>
           <p className="mt-4 text-gray-300">Recommended Colours:</p>
           <ul className="mt-3 space-y-2 text-white">
-            <li>• Junebug</li>
-            <li>• Black and Blue</li>
-            <li>• Watermelon Red</li>
+            <li>• Black Magic (Junebug)</li>
+            <li>• SA Special</li>
           </ul>
         </div>
       )}
@@ -416,9 +419,8 @@ function BaitsContent() {
           </h3>
           <p className="mt-4 text-gray-300">Recommended Colours:</p>
           <ul className="mt-3 space-y-2 text-white">
-            <li>• Green Pumpkin</li>
-            <li>• Watermelon Red</li>
-            <li>• SA Special</li>
+            <li>• Jungle Camo (Green Pumpkin)</li>
+            <li>• Bushveld Watermelon (Watermelon Red)</li>
           </ul>
         </div>
       )}
@@ -430,9 +432,8 @@ function BaitsContent() {
           </h3>
           <p className="mt-4 text-gray-300">Recommended Colours:</p>
           <ul className="mt-3 space-y-2 text-white">
-            <li>• Junebug</li>
-            <li>• Watermelon Red</li>
-            <li>• Green Pumpkin</li>
+            <li>• Black Magic (Junebug)</li>
+            <li>• Bushveld Watermelon (Watermelon Red)</li>
           </ul>
         </div>
       )}
@@ -444,9 +445,8 @@ function BaitsContent() {
           </h3>
           <p className="mt-4 text-gray-300">Recommended Colours:</p>
           <ul className="mt-3 space-y-2 text-white">
-            <li>• Watermelon Red</li>
-            <li>• Junebug</li>
             <li>• SA Special</li>
+            <li>• Bushveld Watermelon (Watermelon Red)</li>
           </ul>
         </div>
       )}

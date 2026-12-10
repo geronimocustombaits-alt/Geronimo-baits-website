@@ -10,6 +10,19 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-anton);
+  --font-condensed: var(--font-barlow);
+}
+
+/* Brand headings: every h1 and h2 on the public site uses Anton.
+   Anton has one (heavy) weight, so stop the browser faking a bolder one. */
+h1,
+h2 {
+  font-family: var(--font-anton), Impact, "Arial Narrow", sans-serif;
+  font-weight: 400 !important;
+  font-synthesis: none;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
 }
 
 @media (prefers-color-scheme: dark) {
