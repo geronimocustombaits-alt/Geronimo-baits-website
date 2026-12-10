@@ -3,14 +3,12 @@ import WeeklyBaitBanner from "./components/WeeklyBaitBanner";
 
 // Set to true to bring the "bait of the week" banner back.
 const SHOW_WEEKLY_BAIT = false;
-import fs from "fs";
-import path from "path";
 import { LegalLinks } from "./components/SiteFooter";
 import CoreRange, { type SkuInfo } from "./components/CoreRange";
 import { Icon, type IconName } from "./components/Icons";
 import { CORE_COLOURS, CONDITION_COLOURS, colourByCode } from "@/lib/coreRange";
 import { fetchShopProducts } from "@/lib/products";
-import { listGalleryPhotos } from "@/lib/gallery";
+import { dailyPick, listAllCatchPhotos } from "@/lib/gallery";
 
 // Live price + stock for the homepage bait cards. If the sheet can't be read,
 // the cards still show (just without prices / sold-out badges).
@@ -25,25 +23,13 @@ async function getSkuInfo(): Promise<SkuInfo> {
   }
 }
 
-// The Hunt Gallery shows photos uploaded in the back office (/admin/gallery)
-// first, then every photo in public/catches.
-function getCatchPhotos(): string[] {
-  try {
-    return fs
-      .readdirSync(path.join(process.cwd(), "public", "catches"))
-      .filter((file) => /\.(jpe?g|png|webp)$/i.test(file))
-      // Newest first: catch-51 before catch-50 ... so new catches show straight away.
-      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
-      .map((file) => `/catches/${encodeURIComponent(file)}`);
-  } catch {
-    return [];
-  }
-}
+// Rendered fresh on each visit: live stock, new uploads and today's photo mix.
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  // Uploaded photos (back office → Gallery) first, then the original ones.
-  const [uploaded, skuInfo] = await Promise.all([listGalleryPhotos(), getSkuInfo()]);
-  const catchPhotos = [...uploaded.map((photo) => photo.url), ...getCatchPhotos()];
+  // Hunt Gallery strip: a different mix every day, new uploads always first.
+  const [allPhotos, skuInfo] = await Promise.all([listAllCatchPhotos(), getSkuInfo()]);
+  const catchPhotos = dailyPick(allPhotos, 16).map((photo) => photo.url);
 
   return (
     <main className="min-h-screen overflow-hidden bg-black text-white">
@@ -465,7 +451,7 @@ export default async function Home() {
             ON THE WATER
           </p>
 
-          <h2 className="mt-5 text-5xl font-black">THE HUNT GALLERY</h2>
+          <h2 className="mt-5 text-5xl font-black md:text-6xl">THE HUNT GALLERY</h2>
         </div>
 
         <div className="overflow-hidden">
@@ -488,6 +474,15 @@ export default async function Home() {
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="mt-12 text-center">
+          <a
+            href="/gallery"
+            className="inline-block rounded-2xl border-2 border-green-500 px-10 py-4 font-condensed text-xl font-bold uppercase tracking-wider text-green-400 transition hover:bg-green-500 hover:text-black"
+          >
+            View all {allPhotos.length} catches →
+          </a>
         </div>
       </section>
 
