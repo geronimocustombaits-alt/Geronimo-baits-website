@@ -215,7 +215,7 @@ export default function Home() {
                 the same:
               </p>
 
-              <div className="mt-8 rounded-2xl border border-green-500/20 bg-black/50 p-6">
+              <div className="mt-8 rounded-2xl border border-green-500/20 bg-black/50 p-6 text-center">
                 <p className="text-2xl font-black text-green-500">
                   WE MAKE IT.
                 </p>
