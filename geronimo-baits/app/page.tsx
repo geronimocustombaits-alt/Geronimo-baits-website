@@ -52,7 +52,7 @@ export default async function Home() {
             <a href="#why" className="hover:text-green-500">
               WHY US
             </a>
-            <a href="#gallery" className="hover:text-green-500">
+            <a href="/gallery" className="hover:text-green-500">
               GALLERY
             </a>
             <a href="#stockists" className="font-black text-green-500 hover:text-green-300">
