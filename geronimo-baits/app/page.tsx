@@ -71,7 +71,7 @@ export default function Home() {
 
         <div className="absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-green-500/20 blur-[120px]"></div>
 
-        <div className="relative z-20 flex w-full flex-col items-center pt-72 md:pt-150">
+        <div className="relative z-20 flex w-full flex-col items-center pb-20 pt-72 md:pt-150">
           <p className="text-2xl tracking-[0.4em] text-green-500">
             BUILT TO HUNT
           </p>
@@ -110,7 +110,7 @@ export default function Home() {
 
             <a
               href="/remelt-zone"
-              className="rounded-xl border border-green-500 px-8 py-4 text-xl font-black text-orange-500 transition hover:bg-green-500 hover:text-black"
+              className="rounded-2xl border border-green-500 bg-black/40 px-10 py-5 text-xl font-black text-orange-500 backdrop-blur-md transition hover:bg-green-500 hover:text-black"
             >
               ♻️ REMELT ZONE
             </a>
@@ -125,9 +125,9 @@ export default function Home() {
       <section className="overflow-hidden border-y border-green-500/20 bg-black py-5">
         <div className="flex animate-marquee whitespace-nowrap">
           {[
-            "APACHE STICKS • WARHAWKS • WARFROGS • WARCRAWS • WARGRUBS • PHANTOMS • BUILT TO HUNT •",
-            "APACHE STICKS • WARHAWKS • WARFROGS • WARCRAWS • WARGRUBS • PHANTOMS • BUILT TO HUNT •",
-            "APACHE STICKS • WARHAWKS • WARFROGS • WARCRAWS • WARGRUBS • PHANTOMS • BUILT TO HUNT •",
+            "WARVIPERS • WARCRAWS • WARBOMBS • APACHE STICKS • BUILT TO HUNT •",
+            "WARVIPERS • WARCRAWS • WARBOMBS • APACHE STICKS • BUILT TO HUNT •",
+            "WARVIPERS • WARCRAWS • WARBOMBS • APACHE STICKS • BUILT TO HUNT •",
           ].map((text, index) => (
             <span
               key={index}
