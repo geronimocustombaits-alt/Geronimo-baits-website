@@ -31,8 +31,8 @@ export default function Home() {
 
       {/* NAVBAR */}
       <nav className="fixed left-0 top-0 z-50 w-full border-b border-green-500/20 bg-black/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <h1 className="text-3xl font-black tracking-[0.2em]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
+          <h1 className="text-xl font-black tracking-[0.15em] sm:text-3xl sm:tracking-[0.2em]">
             GERONIMO <span className="text-green-500">BAITS</span>
           </h1>
 
@@ -53,9 +53,10 @@ export default function Home() {
 
           <a
             href="#contact"
-            className="rounded-2xl border border-green-500 px-6 py-3 font-bold text-green-500 transition hover:bg-green-500 hover:text-black"
+            className="shrink-0 rounded-2xl border border-green-500 px-4 py-2 text-sm font-bold text-green-500 transition hover:bg-green-500 hover:text-black sm:px-6 sm:py-3 sm:text-base"
           >
-            CONTACT US
+            <span className="sm:hidden">CONTACT</span>
+            <span className="hidden sm:inline">CONTACT US</span>
           </a>
         </div>
       </nav>
@@ -63,16 +64,14 @@ export default function Home() {
       {/* HERO */}
       <section
         id="home"
-        className="relative flex min-h-screen items-center justify-center overflow-hidden bg-cover bg-center px-6 text-center"
+        className="relative flex min-h-screen items-center justify-center overflow-hidden bg-black bg-cover bg-center px-6 text-center max-md:bg-[length:100%_auto] max-md:bg-[position:center_90px] max-md:bg-no-repeat"
         style={{ backgroundImage: "url('/bg-main.webp')" }}
       >
         <div className="absolute inset-0 bg-black/70"></div>
 
         <div className="absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-green-500/20 blur-[120px]"></div>
 
-        <div className="relative z-20 flex w-full flex-col items-center pt-150
-
-        ">
+        <div className="relative z-20 flex w-full flex-col items-center pt-72 md:pt-150">
           <p className="text-2xl tracking-[0.4em] text-green-500">
             BUILT TO HUNT
           </p>

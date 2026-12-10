@@ -372,8 +372,7 @@ function BaitsContent() {
 
   return (
     <main
-      className="min-h-screen bg-cover bg-center bg-fixed px-6 py-24 text-white"
-      style={{ backgroundImage: "url('/bg-main.webp')" }}
+      className="min-h-screen bg-black bg-cover bg-center px-6 py-24 text-white md:bg-fixed md:bg-[url('/bg-main.webp')]"
     >
       <a
         href="/"
