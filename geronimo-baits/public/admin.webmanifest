@@ -3,7 +3,7 @@
   "short_name": "Geronimo BO",
   "description": "Orders, make list, production, stock and scanner for Geronimo Baits.",
   "id": "/admin",
-  "start_url": "/admin",
+  "start_url": "/admin/today",
   "scope": "/admin",
   "display": "standalone",
   "background_color": "#000000",

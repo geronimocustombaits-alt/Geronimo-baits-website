@@ -176,8 +176,15 @@ const isDealer = (o: Order) => lower(o.paymentMethod) === "dealer";
 // on the Retailers tab (e.g. Leo Cycles, Rod and Reel Leisure)
 const isShopOrder = (o: Order, shops: Set<string>) =>
   isDealer(o) || shops.has(lower(o.customerName).trim());
-const isProblem = (o: Order) =>
+// Payment problems: PayFast amount mismatch or "check amount".
+const isPaymentProblem = (o: Order) =>
   !isOnHold(o) && (lower(o.paymentStatus).includes("mismatch") || lower(o.paymentStatus).includes("check"));
+
+// Open orders waiting a week or longer also need attention, so they can't slip by.
+const OVERDUE_DAYS = 7;
+const isOverdue = (o: Order) => isOpen(o) && (daysSince(o.date) ?? 0) >= OVERDUE_DAYS;
+
+const isProblem = (o: Order) => isPaymentProblem(o) || isOverdue(o);
 
 function matchesFilter(order: Order, filter: Filter) {
   const status = lower(order.orderStatus);
@@ -202,7 +209,7 @@ function matchesFilter(order: Order, filter: Filter) {
 }
 
 function paymentColour(order: Order) {
-  if (isProblem(order)) return "text-red-400";
+  if (isPaymentProblem(order)) return "text-red-400";
   if (isPaid(order)) return "text-green-500";
   if (lower(order.paymentStatus) === "invoiced") return "text-blue-400";
   return "text-yellow-400";

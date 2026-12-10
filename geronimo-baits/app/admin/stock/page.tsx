@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminNav from "../AdminNav";
 import { dealerPrice } from "@/lib/dealer";
+import { shopColour } from "@/lib/shop";
 
 // Live stock: every product and colour on the Inventory tab, with what's left.
 // Refreshes itself every minute.
@@ -299,7 +300,16 @@ export default function StockPage() {
                       {rows.map((i) => (
                         <li key={i.sku} className="flex items-center justify-between gap-3 py-2">
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-bold">{i.colour || i.sku}</p>
+                            {(() => {
+                              // New Geronimo colour name, original in brackets (same as the shop)
+                              const { colour, colourAlt } = shopColour(i.sku, i.colour);
+                              return (
+                                <p className="truncate text-sm font-bold">
+                                  {colour || i.sku}
+                                  {colourAlt && <span className="ml-1 font-normal text-gray-500">({colourAlt})</span>}
+                                </p>
+                              );
+                            })()}
                             <p className="text-xs text-gray-500">
                               {i.sku}
                               {i.par > 0 ? ` · par ${i.par}` : " · made to order"}

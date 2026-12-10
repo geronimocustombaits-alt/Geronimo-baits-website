@@ -21,7 +21,7 @@ export default function AdminLoginPage() {
       const data = await response.json();
 
       if (data.success) {
-        window.location.href = "/admin";
+        window.location.href = "/admin/today";
         return;
       }
 
