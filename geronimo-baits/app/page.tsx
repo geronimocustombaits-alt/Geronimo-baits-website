@@ -10,6 +10,7 @@ import CoreRange, { type SkuInfo } from "./components/CoreRange";
 import { Icon, type IconName } from "./components/Icons";
 import { CORE_COLOURS, CONDITION_COLOURS, colourByCode } from "@/lib/coreRange";
 import { fetchShopProducts } from "@/lib/products";
+import { listGalleryPhotos } from "@/lib/gallery";
 
 // Live price + stock for the homepage bait cards. If the sheet can't be read,
 // the cards still show (just without prices / sold-out badges).
@@ -24,8 +25,8 @@ async function getSkuInfo(): Promise<SkuInfo> {
   }
 }
 
-// Every photo in public/catches is shown in the Hunt Gallery automatically.
-// To add catches, drop .jpg / .jpeg / .png / .webp files into that folder.
+// The Hunt Gallery shows photos uploaded in the back office (/admin/gallery)
+// first, then every photo in public/catches.
 function getCatchPhotos(): string[] {
   try {
     return fs
@@ -40,8 +41,9 @@ function getCatchPhotos(): string[] {
 }
 
 export default async function Home() {
-  const catchPhotos = getCatchPhotos();
-  const skuInfo = await getSkuInfo();
+  // Uploaded photos (back office → Gallery) first, then the original ones.
+  const [uploaded, skuInfo] = await Promise.all([listGalleryPhotos(), getSkuInfo()]);
+  const catchPhotos = [...uploaded.map((photo) => photo.url), ...getCatchPhotos()];
 
   return (
     <main className="min-h-screen overflow-hidden bg-black text-white">

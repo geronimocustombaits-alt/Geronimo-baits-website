@@ -16,6 +16,7 @@ const LINKS: { href: string; label: string; red?: boolean }[] = [
   { href: "/admin/recap", label: "RECAP" },
   { href: "/admin/dealers", label: "DEALER LINKS" },
   { href: "/admin/ambassadors", label: "AMBASSADORS" },
+  { href: "/admin/gallery", label: "🖼 GALLERY" },
   { href: "/admin/labels", label: "🏷 LABELS" },
   { href: "/admin/scan", label: "📷 SCANNER" },
 ];
