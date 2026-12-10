@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../components/Icons";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -402,7 +403,7 @@ function BaitsContent() {
       {condition === "muddy" && (
         <div className="mx-auto mb-8 max-w-7xl rounded-3xl border border-green-500 bg-black/80 p-6">
           <h3 className="text-2xl font-black text-green-500">
-            🌊 MUDDY WATER MODE
+            <Icon name="waves" className="mr-2 inline h-7 w-7 align-[-5px]" />MUDDY WATER MODE
           </h3>
           <p className="mt-4 text-gray-300">Recommended Colours:</p>
           <ul className="mt-3 space-y-2 text-white">
@@ -415,7 +416,7 @@ function BaitsContent() {
       {condition === "clear" && (
         <div className="mx-auto mb-8 max-w-7xl rounded-3xl border border-green-500 bg-black/80 p-6">
           <h3 className="text-2xl font-black text-green-500">
-            ☀️ CLEAR WATER MODE
+            <Icon name="sun" className="mr-2 inline h-7 w-7 align-[-5px]" />CLEAR WATER MODE
           </h3>
           <p className="mt-4 text-gray-300">Recommended Colours:</p>
           <ul className="mt-3 space-y-2 text-white">
@@ -428,7 +429,7 @@ function BaitsContent() {
       {condition === "morning" && (
         <div className="mx-auto mb-8 max-w-7xl rounded-3xl border border-green-500 bg-black/80 p-6">
           <h3 className="text-2xl font-black text-green-500">
-            🌅 EARLY MORNING MODE
+            <Icon name="sunrise" className="mr-2 inline h-7 w-7 align-[-5px]" />EARLY MORNING MODE
           </h3>
           <p className="mt-4 text-gray-300">Recommended Colours:</p>
           <ul className="mt-3 space-y-2 text-white">
@@ -441,7 +442,7 @@ function BaitsContent() {
       {condition === "overcast" && (
         <div className="mx-auto mb-8 max-w-7xl rounded-3xl border border-green-500 bg-black/80 p-6">
           <h3 className="text-2xl font-black text-green-500">
-            ☁️ OVERCAST MODE
+            <Icon name="cloud" className="mr-2 inline h-7 w-7 align-[-5px]" />OVERCAST MODE
           </h3>
           <p className="mt-4 text-gray-300">Recommended Colours:</p>
           <ul className="mt-3 space-y-2 text-white">
@@ -608,25 +609,25 @@ function BaitsContent() {
                   href="/baits?condition=muddy"
                   className="rounded-xl border border-green-500 px-4 py-3 font-bold text-green-500 transition hover:bg-green-500 hover:text-black"
                 >
-                  🌊 Muddy Water
+                  <Icon name="waves" className="mr-2 inline h-5 w-5 align-[-4px]" />Muddy Water
                 </a>
                 <a
                   href="/baits?condition=clear"
                   className="rounded-xl border border-green-500 px-4 py-3 font-bold text-green-500 transition hover:bg-green-500 hover:text-black"
                 >
-                  ☀️ Clear Water
+                  <Icon name="sun" className="mr-2 inline h-5 w-5 align-[-4px]" />Clear Water
                 </a>
                 <a
                   href="/baits?condition=morning"
                   className="rounded-xl border border-green-500 px-4 py-3 font-bold text-green-500 transition hover:bg-green-500 hover:text-black"
                 >
-                  🌅 Early Morning
+                  <Icon name="sunrise" className="mr-2 inline h-5 w-5 align-[-4px]" />Early Morning
                 </a>
                 <a
                   href="/baits?condition=overcast"
                   className="rounded-xl border border-green-500 px-4 py-3 font-bold text-green-500 transition hover:bg-green-500 hover:text-black"
                 >
-                  ☁️ Overcast
+                  <Icon name="cloud" className="mr-2 inline h-5 w-5 align-[-4px]" />Overcast
                 </a>
               </div>
             </div>
@@ -851,7 +852,7 @@ function BaitsContent() {
                             rel="noopener noreferrer"
                             className="mt-4 inline-block rounded-xl border border-green-500 px-6 py-3 font-bold text-green-500 transition hover:bg-green-500 hover:text-black"
                           >
-                            💬 Chat with us on WhatsApp
+                            <Icon name="chat" className="mr-2 inline h-5 w-5 align-[-4px]" />Chat with us on WhatsApp
                           </a>
                         </div>
                       </>

@@ -7,6 +7,7 @@ import fs from "fs";
 import path from "path";
 import { LegalLinks } from "./components/SiteFooter";
 import CoreRange, { type SkuInfo } from "./components/CoreRange";
+import { Icon, type IconName } from "./components/Icons";
 import { CORE_COLOURS, CONDITION_COLOURS, colourByCode } from "@/lib/coreRange";
 import { fetchShopProducts } from "@/lib/products";
 
@@ -123,10 +124,10 @@ export default async function Home() {
 
           <div className="mt-6 flex flex-wrap justify-center gap-x-8 gap-y-2 font-condensed text-lg font-semibold uppercase tracking-wider">
             <a href="https://wa.me/27675380595" target="_blank" rel="noopener noreferrer" className="text-gray-300 transition hover:text-green-400">
-              💬 Chat with us
+              <Icon name="chat" className="mr-1.5 inline h-5 w-5 align-[-3px]" />Chat with us
             </a>
             <a href="/remelt-zone" className="text-orange-400 transition hover:text-orange-300">
-              ♻️ Remelt Zone
+              <Icon name="recycle" className="mr-1.5 inline h-5 w-5 align-[-3px]" />Remelt Zone
             </a>
           </div>
 
@@ -281,7 +282,7 @@ export default async function Home() {
             </div>
 
             <div>
-              <h3 className="text-4xl font-black">
+              <h3 className="font-display text-4xl uppercase leading-tight tracking-wide md:text-5xl">
                 Built by Anglers.
                 <span className="block text-green-500">
                   Proven on the Water.
@@ -305,46 +306,17 @@ export default async function Home() {
               </p>
 
               <div className="mt-8 rounded-2xl border border-green-500/20 bg-black/50 p-6 text-center">
-                <p className="text-2xl font-black text-green-500">
+                <p className="font-display text-4xl tracking-wide text-green-500">
                   WE MAKE IT.
                 </p>
 
-                <p className="mt-2 text-2xl font-black text-white">
+                <p className="mt-1 font-display text-4xl tracking-wide text-white">
                   FISH TAKE IT.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="mt-20 grid gap-6 md:grid-cols-3">
-            <div className="rounded-3xl border border-green-500/20 bg-black/60 p-8 text-center">
-              <div className="text-5xl">🎯</div>
-              <h3 className="mt-4 text-xl font-black">
-                TESTED ON LOCAL WATERS
-              </h3>
-              <p className="mt-3 text-gray-400">
-                Every design is proven where South African anglers fish.
-              </p>
-            </div>
-
-            <div className="rounded-3xl border border-green-500/20 bg-black/60 p-8 text-center">
-              <div className="text-5xl">🖐️</div>
-              <h3 className="mt-4 text-xl font-black">
-                HANDMADE IN SOUTH AFRICA
-              </h3>
-              <p className="mt-3 text-gray-400">
-                Hand-poured and packed with attention to detail.
-              </p>
-            </div>
-
-            <div className="rounded-3xl border border-green-500/20 bg-black/60 p-8 text-center">
-              <div className="text-5xl">🔥</div>
-              <h3 className="mt-4 text-xl font-black">BUILT TO HUNT</h3>
-              <p className="mt-3 text-gray-400">
-                Performance first. Confidence on every cast.
-              </p>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -364,23 +336,24 @@ export default async function Home() {
             catch more fish with confidence.
           </p>
 
-          <div className="mt-16 grid gap-6 md:grid-cols-2 lg:grid-cols-5">
-            {[
-              ["100%", "HANDMADE", "Every bait is hand poured."],
-              ["SA", "LOCAL", "Built in South Africa."],
-              ["🎣", "TESTED", "Proven on local waters."],
-              ["🔥", "BUILT TO HUNT", "Performance comes first."],
-              ["24/7", "SUPPORT", "Message us anytime."],
-            ].map(([stat, title, text]) => (
+          <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {(
+              [
+                ["hand", "100% HAND-POURED", "Every bait is poured, cured and packed by hand in small batches."],
+                ["target", "TESTED ON SA DAMS", "Fished hard on local waters before a bait or colour makes the range."],
+                ["pin", "PROUDLY SOUTH AFRICAN", "Designed, made and shipped from Pretoria. Colours named for home waters."],
+                ["chat", "STRAIGHT FROM THE MAKER", "Questions about a bait or rig? Message us and you talk to the guy who made it."],
+              ] as [IconName, string, string][]
+            ).map(([icon, title, text]) => (
               <div
                 key={title}
-                className="rounded-3xl border border-green-500/20 bg-black/60 p-8"
+                className="group rounded-3xl border border-green-500/20 bg-gradient-to-b from-zinc-950 to-black p-8 text-left transition hover:-translate-y-1 hover:border-green-500"
               >
-                <div className="text-4xl font-black text-green-500">
-                  {stat}
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-green-500/40 bg-green-500/10 text-green-400 transition group-hover:bg-green-500 group-hover:text-black">
+                  <Icon name={icon} className="h-8 w-8" />
                 </div>
-                <p className="mt-3 font-bold">{title}</p>
-                <p className="mt-2 text-sm text-gray-400">{text}</p>
+                <h3 className="mt-6 font-display text-2xl uppercase tracking-wide text-white">{title}</h3>
+                <p className="mt-3 text-gray-400">{text}</p>
               </div>
             ))}
           </div>
@@ -408,28 +381,28 @@ export default async function Home() {
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             {[
               [
-                "🌊",
+                "waves",
                 "MUDDY WATER",
                 "Low visibility. Dark silhouettes dominate.",
                 "/baits?condition=muddy",
                 "HUNT MUDDY WATER BAITS",
               ],
               [
-                "☀️",
+                "sun",
                 "CLEAR WATER",
                 "Natural presentation and subtle action.",
                 "/baits?condition=clear",
                 "HUNT CLEAR WATER BAITS",
               ],
               [
-                "🌅",
+                "sunrise",
                 "EARLY MORNING",
                 "Low light means darker colours shine.",
                 "/baits?condition=morning",
                 "HUNT EARLY MORNING BAITS",
               ],
               [
-                "☁️",
+                "cloud",
                 "OVERCAST",
                 "Extra visibility without being too aggressive.",
                 "/baits?condition=overcast",
@@ -440,7 +413,9 @@ export default async function Home() {
                 key={title}
                 className="flex flex-col rounded-3xl border border-green-500/20 bg-black/60 p-8 backdrop-blur-sm transition hover:border-green-500"
               >
-                <div className="mb-4 text-5xl">{icon}</div>
+                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-green-500/40 bg-green-500/10 text-green-400">
+                  <Icon name={icon as IconName} className="h-7 w-7" />
+                </div>
 
                 <h3 className="font-display text-3xl uppercase tracking-wide">{title}</h3>
 
@@ -473,7 +448,7 @@ export default async function Home() {
                   href={link}
                   className="mt-auto block rounded-xl border border-green-500 bg-black px-4 py-4 text-center font-black tracking-wide text-green-500 transition hover:bg-green-500 hover:text-black"
                 >
-                  {icon} {button} →
+                  {button} →
                 </a>
               </div>
             ))}
@@ -557,7 +532,7 @@ export default async function Home() {
             rel="noopener noreferrer"
             className="mt-10 inline-block rounded-2xl bg-green-500 px-10 py-5 text-xl font-black text-black transition hover:scale-105 hover:bg-green-400"
           >
-            💬 MESSAGE US ABOUT STOCKING
+            <Icon name="chat" className="mr-2 inline h-6 w-6 align-[-4px]" />MESSAGE US ABOUT STOCKING
           </a>
 
           <p className="mt-4 text-sm text-gray-500">
@@ -586,7 +561,7 @@ export default async function Home() {
           target="_blank"
           className="mt-10 inline-block rounded-2xl bg-green-500 px-10 py-5 text-xl font-black text-black transition hover:bg-green-400"
         >
-          💬 CHAT WITH US
+          <Icon name="chat" className="mr-2 inline h-6 w-6 align-[-4px]" />CHAT WITH US
         </a>
       </section>
 
