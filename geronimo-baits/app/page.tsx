@@ -49,9 +49,6 @@ export default function Home() {
             <a href="#stockists" className="font-black text-green-500 hover:text-green-300">
               STOCK US
             </a>
-            <a href="#contact" className="hover:text-green-500">
-              CONTACT
-            </a>
           </div>
 
           <a
