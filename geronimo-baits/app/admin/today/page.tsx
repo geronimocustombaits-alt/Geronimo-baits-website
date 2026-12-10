@@ -81,6 +81,8 @@ export default function TodayPage() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState("");
+  // Lure types switched off on the Stock page ("Lures I'm selling") don't count here either.
+  const [notSelling, setNotSelling] = useState<string[]>([]);
 
   useEffect(() => {
     const json = (url: string) =>
@@ -92,7 +94,15 @@ export default function TodayPage() {
       .then((data) => setOrders(Array.isArray(data) ? data : []))
       .catch(() => setError("Couldn't load orders"));
     json("/api/admin/inventory")
-      .then((data) => setItems(Array.isArray(data.items) ? data.items : []))
+      .then((data) => {
+        try {
+          const saved = JSON.parse(localStorage.getItem("gb_stock_not_selling") || "[]");
+          setNotSelling(Array.isArray(saved) ? saved : []);
+        } catch {
+          /* storage unavailable */
+        }
+        setItems(Array.isArray(data.items) ? data.items : []);
+      })
       .catch(() => setError("Couldn't load stock"));
     json("/api/admin/stats?days=30")
       .then((data) => data.success && setStats(data))
@@ -107,10 +117,11 @@ export default function TodayPage() {
     .filter((o) => o.age >= 7)
     .sort((a, b) => b.age - a.age);
 
-  const tracked = (items || []).filter((i) => i.par > 0);
+  const selling = (items || []).filter((i) => !notSelling.includes(i.product || "Other"));
+  const tracked = selling.filter((i) => i.par > 0);
   const out = tracked.filter((i) => i.left <= 0);
   const low = tracked.filter((i) => i.left > 0 && i.left < i.par);
-  const onShelf = (items || []).reduce((n, i) => n + Math.max(i.left, 0), 0);
+  const onShelf = selling.reduce((n, i) => n + Math.max(i.left, 0), 0);
 
   const daily = stats?.daily || [];
   const today = daily[daily.length - 1];
@@ -210,7 +221,7 @@ export default function TodayPage() {
                         <span className="font-bold">{colour}</span>
                         <span className="ml-1 text-gray-500">{i.product}</span>
                       </span>
-                      <span className="text-gray-500">par {i.par}</span>
+                      <span className="shrink-0 whitespace-nowrap text-gray-500">par {i.par}</span>
                     </li>
                   );
                 })}
