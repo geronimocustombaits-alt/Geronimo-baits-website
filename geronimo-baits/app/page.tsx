@@ -36,7 +36,7 @@ export default function Home() {
             GERONIMO <span className="text-green-500">BAITS</span>
           </h1>
 
-          <div className="hidden gap-10 text-sm font-bold tracking-[0.2em] md:flex">
+          <div className="hidden gap-5 whitespace-nowrap text-sm font-bold tracking-[0.2em] md:flex lg:gap-10">
             <a href="#home" className="hover:text-green-500">
               HOME
             </a>
