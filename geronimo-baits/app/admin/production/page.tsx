@@ -217,6 +217,18 @@ export default function ProductionPage() {
     },
     { baits: 0, packs: 0 }
   );
+  // Made today: every batch poured today (SA time), curing or already packed
+  const sastDay = (ms: number) => new Date(ms + 2 * 3600000).toISOString().slice(0, 10);
+  const today = sastDay(now);
+  const madeToday = batches
+    .filter((b) => sastDay(pouredAt(b)) === today)
+    .reduce(
+      (t, b) => {
+        const per = perPack(b.sku);
+        return { baits: t.baits + b.baits, packs: t.packs + (per ? Math.floor(b.baits / per) : 0) };
+      },
+      { baits: 0, packs: 0 }
+    );
 
   return (
     <main className="admin-bg min-h-screen px-4 py-10 text-white md:px-6">
@@ -307,7 +319,14 @@ export default function ProductionPage() {
         <div className="mt-8 rounded-3xl border border-green-500/20 bg-black/70 p-4 md:p-6">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <h2 className="text-xl font-black">IN PROGRESS ({active.length})</h2>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
+              <div className="rounded-2xl border border-sky-500/30 px-4 py-2 text-right">
+                <p className="text-[10px] font-bold text-gray-400">MADE TODAY</p>
+                <p className="text-2xl font-black text-sky-400">
+                  {madeToday.packs} <span className="text-xs font-bold text-gray-400">PACKS</span>
+                </p>
+                <p className="text-[10px] font-bold text-gray-500">{madeToday.baits} baits</p>
+              </div>
               <div className="rounded-2xl border border-yellow-500/30 px-4 py-2 text-right">
                 <p className="text-[10px] font-bold text-gray-400">BAITS CURING</p>
                 <p className="text-2xl font-black text-yellow-400">{curing.baits}</p>
