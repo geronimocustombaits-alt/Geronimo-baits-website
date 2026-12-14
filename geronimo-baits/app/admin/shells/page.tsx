@@ -22,6 +22,7 @@ type Shell = {
   notes: string;
 };
 type InvItem = { sku: string; product: string; colour: string };
+type Batch = { sku: string; baits: number; status: string; packs: number };
 
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 6);
 
@@ -40,10 +41,24 @@ function timeLeft(ms: number) {
   const m = mins % 60;
   return h ? `${h}h ${m}m` : `${m}m`;
 }
+// Core colour shot into each coreshot colour (by the coreshot's colour name)
+const CORE_OF: Record<string, string> = {
+  blackandblue: "Black",
+  foolsgold: "Black",
+  grapecrush: "Black",
+  blackcherry: "Black",
+  watermelonred: "Red",
+  cottoncrush: "Pink",
+  whitewalker: "White",
+};
+const CORE_ORDER = ["Black", "Red", "Pink", "White"];
+const coreOf = (colour: string) => CORE_OF[colour.toLowerCase().replace(/[^a-z]/g, "")] || "Other";
+
 const perPack = (sku: string) => Number((sku.match(/-(\d+)$/) || [])[1]) || 0;
 
 export default function ShellsPage() {
   const [shells, setShells] = useState<Shell[]>([]);
+  const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState("");
@@ -67,7 +82,11 @@ export default function ShellsPage() {
   }, []);
 
   async function load() {
-    const data = await sheetAction<{ shells: Shell[] }>("getShells");
+    const [data, prod] = await Promise.all([
+      sheetAction<{ shells: Shell[] }>("getShells"),
+      sheetAction<{ batches: Batch[] }>("getBatches"),
+    ]);
+    if (prod.success) setBatches(prod.batches || []);
     if (!data.success) setMessage({ type: "error", text: data.error || "Couldn't load shells" });
     else setShells(data.shells || []);
     setLoading(false);
@@ -193,6 +212,54 @@ export default function ShellsPage() {
   const readyCount = active
     .filter((s) => !shotAt(s) || now >= shotAt(s) + CURE_HOURS * 3600000)
     .reduce((t, s) => t + Math.max(s.shells - s.cored, 0), 0);
+
+  // Packs to come, per SKU: open Production batches (curing / packing)
+  const curingBySku = useMemo(() => {
+    const m: Record<string, number> = {};
+    batches.forEach((b) => {
+      if (b.status === "Packed") return;
+      const per = perPack(b.sku);
+      if (!per) return;
+      const packs = Math.max(Math.floor(b.baits / per) - (b.packs || 0), 0);
+      if (packs) m[b.sku.toUpperCase()] = (m[b.sku.toUpperCase()] || 0) + packs;
+    });
+    return m;
+  }, [batches]);
+  const isCoreshot = (sku: string) => /^CS-/i.test(sku) || /core/i.test(productOf(sku));
+  // Coreshots: shells waiting (as packs) + cored batches curing in Production, per colour
+  const coreshotsToCome = useMemo(() => {
+    const m: Record<string, { sku: string; shells: number; curing: number }> = {};
+    const row = (sku: string) => (m[sku.toUpperCase()] ||= { sku: sku.toUpperCase(), shells: 0, curing: 0 });
+    // Every coreshot colour on the Inventory tab, in sheet order, even with nothing on the way
+    inventory.filter((i) => isCoreshot(i.sku)).forEach((i) => row(i.sku));
+    active.forEach((s) => {
+      const per = perPack(s.sku);
+      const packs = per ? Math.floor(Math.max(s.shells - s.cored, 0) / per) : 0;
+      if (packs) row(s.sku).shells += packs;
+    });
+    Object.entries(curingBySku).forEach(([sku, n]) => {
+      if (isCoreshot(sku)) row(sku).curing += n;
+    });
+    return Object.values(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, curingBySku, itemBySku, inventory]);
+
+  // Cores to shoot, grouped by core colour: shells waiting (and how many have had 24 h)
+  const coresToShoot = (() => {
+    const m: Record<string, { core: string; shells: number; ready: number; from: Record<string, number> }> = {};
+    CORE_ORDER.forEach((c) => (m[c] = { core: c, shells: 0, ready: 0, from: {} }));
+    active.forEach((s) => {
+      const left = Math.max(s.shells - s.cored, 0);
+      if (!left) return;
+      const colour = s.colour || itemBySku[s.sku.toUpperCase()]?.colour || s.sku;
+      const core = coreOf(colour);
+      const g = (m[core] ||= { core, shells: 0, ready: 0, from: {} });
+      g.shells += left;
+      if (!shotAt(s) || now >= shotAt(s) + CURE_HOURS * 3600000) g.ready += left;
+      g.from[colour] = (g.from[colour] || 0) + left;
+    });
+    return Object.values(m);
+  })();
 
   const field = "rounded-xl border border-green-500/30 bg-black px-4 py-3 text-sm outline-none focus:border-green-500";
 
@@ -420,6 +487,70 @@ export default function ShellsPage() {
               })}
             </div>
           )}
+        </div>
+
+        <div className="mt-8 rounded-3xl border border-green-500/20 bg-black/70 p-4 md:p-6">
+          <h2 className="mb-1 text-xl font-black">PACKS TO COME</h2>
+          <p className="mb-4 text-xs text-gray-500">Shells waiting for cores, plus batches curing or being packed on Production.</p>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="mb-2 text-sm font-black tracking-wider text-green-400">CORESHOT COLOURS</h3>
+              {coreshotsToCome.length === 0 ? (
+                <p className="text-sm text-gray-500">Loading coreshot colours…</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-[10px] font-bold text-gray-400">
+                      <th className="py-1">COLOUR</th>
+                      <th className="py-1 text-right">IN SHELLS</th>
+                      <th className="py-1 text-right">CURING</th>
+                      <th className="py-1 text-right">PACKS</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {coreshotsToCome.map((r) => (
+                      <tr key={r.sku}>
+                        <td className="py-2">
+                          <b>{itemBySku[r.sku]?.colour || r.sku}</b>
+                          <span className="block text-xs text-gray-500">{productOf(r.sku) || r.sku}</span>
+                        </td>
+                        <td className="py-2 text-right font-bold text-yellow-400">{r.shells || "–"}</td>
+                        <td className="py-2 text-right font-bold text-sky-400">{r.curing || "–"}</td>
+                        <td className={`py-2 text-right font-black ${r.shells + r.curing ? "text-green-500" : "text-gray-600"}`}>{r.shells + r.curing}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+            <div>
+              <h3 className="mb-2 text-sm font-black tracking-wider text-green-400">CORES TO SHOOT</h3>
+              <ul className="divide-y divide-white/5 text-sm">
+                {coresToShoot.map((g) => (
+                  <li key={g.core} className="flex items-start justify-between gap-3 py-2">
+                    <span>
+                      <b>{g.core} core</b>
+                      <span className="block text-xs text-gray-500">
+                        {Object.keys(g.from).length
+                          ? Object.entries(g.from)
+                              .map(([c, n]) => `${c} ${n}`)
+                              .join(" · ")
+                          : "no shells waiting"}
+                      </span>
+                    </span>
+                    <span className="text-right">
+                      <span className={`block font-black ${g.shells ? "text-yellow-400" : "text-gray-600"}`}>{g.shells} shells</span>
+                      {g.shells > 0 && <span className="block text-xs font-bold text-green-400">{g.ready} ready</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-gray-500">
+                Black core → Black and Blue, Fools Gold, Grape Crush, Black Cherry · Red → Watermelon Red · Pink → Cotton Crush ·
+                White → White Walker
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="mt-8 rounded-3xl border border-green-500/20 bg-black/70 p-4 md:p-6">
