@@ -50,8 +50,9 @@ const CORE_OF: Record<string, string> = {
   watermelonred: "Red",
   cottoncrush: "Pink",
   whitewalker: "White",
+  chartreuse: "Chartreuse",
 };
-const CORE_ORDER = ["Black", "Red", "Pink", "White"];
+const CORE_ORDER = ["Black", "Red", "Pink", "White", "Chartreuse"];
 const coreOf = (colour: string) => CORE_OF[colour.toLowerCase().replace(/[^a-z]/g, "")] || "Other";
 
 const perPack = (sku: string) => Number((sku.match(/-(\d+)$/) || [])[1]) || 0;
@@ -547,7 +548,7 @@ export default function ShellsPage() {
               </ul>
               <p className="mt-2 text-xs text-gray-500">
                 Black core → Black and Blue, Fools Gold, Grape Crush, Black Cherry · Red → Watermelon Red · Pink → Cotton Crush ·
-                White → White Walker
+                White → White Walker · Chartreuse → Chartreuse
               </p>
             </div>
           </div>
