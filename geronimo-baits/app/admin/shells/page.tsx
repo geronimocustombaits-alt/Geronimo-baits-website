@@ -185,6 +185,11 @@ export default function ShellsPage() {
   const active = shells.filter((s) => s.status !== "Cored");
   const done = shells.filter((s) => s.status === "Cored");
   const waiting = active.reduce((t, s) => t + Math.max(s.shells - s.cored, 0), 0);
+  // Packs the waiting shells will make once cored (per shell batch, whole packs)
+  const packsToCome = active.reduce((t, s) => {
+    const per = perPack(s.sku);
+    return t + (per ? Math.floor(Math.max(s.shells - s.cored, 0) / per) : 0);
+  }, 0);
   const readyCount = active
     .filter((s) => !shotAt(s) || now >= shotAt(s) + CURE_HOURS * 3600000)
     .reduce((t, s) => t + Math.max(s.shells - s.cored, 0), 0);
@@ -284,6 +289,10 @@ export default function ShellsPage() {
               <div className="rounded-2xl border border-yellow-500/30 px-4 py-2 text-right">
                 <p className="text-[10px] font-bold text-gray-400">SHELLS WAITING</p>
                 <p className="text-2xl font-black text-yellow-400">{waiting}</p>
+              </div>
+              <div className="rounded-2xl border border-sky-500/30 px-4 py-2 text-right">
+                <p className="text-[10px] font-bold text-gray-400">PACKS TO COME</p>
+                <p className="text-2xl font-black text-sky-400">{packsToCome}</p>
               </div>
               <div className="rounded-2xl border border-green-500/30 px-4 py-2 text-right">
                 <p className="text-[10px] font-bold text-gray-400">READY TO CORE</p>
