@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import AdminNav from "../AdminNav";
+import MakeStats from "../MakeStats";
 import { sheetAction } from "@/lib/sheetAction";
 
 // Coreshot shells: shoot the outsides, they cure 24 h, then shoot the cores.
@@ -198,6 +199,8 @@ export default function ShellsPage() {
           title="SHELLS"
           subtitle="Coreshots: shoot the outsides → cure 24 h → shoot the cores. Cored shells move to Production."
         />
+
+        <MakeStats />
 
         <form onSubmit={addShell} className="rounded-3xl border border-green-500/20 bg-black/70 p-4 md:p-6">
           <h2 className="mb-4 text-xl font-black">LOG SHELLS</h2>
