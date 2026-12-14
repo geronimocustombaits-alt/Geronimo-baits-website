@@ -201,7 +201,7 @@ export default function ShellsPage() {
       <section className="mx-auto max-w-7xl">
         <AdminNav
           current="/admin/shells"
-          title="SHELLS"
+          title="CORESHOT SHELLS"
           subtitle="Coreshots: shoot the outsides → cure 24 h → shoot the cores. Cored shells move to Production."
         />
 

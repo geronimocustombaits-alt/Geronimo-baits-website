@@ -22,7 +22,7 @@ const GROUPS: { label: string; links: NavLink[] }[] = [
     label: "MAKE",
     links: [
       { href: "/admin/make", label: "MAKE" },
-      { href: "/admin/shells", label: "SHELLS" },
+      { href: "/admin/shells", label: "CORESHOT SHELLS" },
       { href: "/admin/production", label: "PRODUCTION" },
       { href: "/admin/labels", label: "🏷 LABELS" },
       { href: "/admin/scan", label: "📷 SCANNER" },
