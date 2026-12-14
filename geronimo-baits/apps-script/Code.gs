@@ -89,6 +89,10 @@ function doPost(e) {
       addBatch: () => addBatch(ss, data),
       updateBatch: () => updateBatch(ss, data),
       deleteBatch: () => deleteBatch(ss, data),
+      getShells: () => getShells(ss),
+      addShell: () => addShell(ss, data),
+      coreShell: () => coreShell(ss, data),
+      deleteShell: () => deleteShell(ss, data),
       getSales: () => getSales(),
       refreshSales: () => { refreshSalesData(); return getSales(); },
       getAmbassadors: () => getAmbassadors(ss),
@@ -814,6 +818,8 @@ function getInventory(ss) {
 //   • Low-stock email    every morning ~07:00
 
 const PRODUCTION_SHEET = "Production";
+const SHELLS_SHEET = "Shells";
+const SHELL_HEADERS = ["SHELL", "DATE SHOT", "SKU", "COLOUR", "SHELLS", "PLASTISOL ML", "STATUS", "CORED", "DATE CORED", "NOTES"];
 const AMBASSADOR_SHEET = "Ambassadors";
 const RETAILER_SHEET = "Retailers";
 const SALES_LINES_SHEET = "Sales Lines";
@@ -1090,6 +1096,83 @@ function updateBatch(ss, data) {
     return { success: true, packs: added, scanned, addedToStock: added > 0 };
   }
   sh.getRange(row, 7).setValue(status);
+  return { success: true };
+}
+
+// ───────────── 2b. Coreshot shells: shoot outsides → cure 24 h → shoot cores ─────────────
+// A shell row is the outsides for a coreshot colour. When the cores go in,
+// coreShell() logs a normal Production batch for those baits (which then cures
+// and packs like any other) and counts them off the shell row. The row is
+// marked Cored once every shell has its core.
+
+function getShells(ss) {
+  const sh = ensureSheet(ss, SHELLS_SHEET, SHELL_HEADERS);
+  const shells = sheetRows(sh).filter(r => r[0]).map(r => ({
+    shell: String(r[0]),
+    dateShot: asDateText(r[1]),
+    sku: String(r[2]),
+    colour: String(r[3]),
+    shells: num(r[4]),
+    plastisolMl: num(r[5]),
+    status: String(r[6] || "Curing"),
+    cored: num(r[7]),
+    dateCored: asDateText(r[8]),
+    notes: String(r[9] || ""),
+  }));
+  shells.reverse();
+  return { success: true, shells: shells.slice(0, 150) };
+}
+
+function addShell(ss, data) {
+  const sku = String(data.sku || "").trim().toUpperCase();
+  const count = Math.floor(num(data.shells));
+  if (!/^[A-Z]+-[A-Z0-9]+-\d+-\d+$/.test(sku)) return { success: false, error: "Pick the bait and colour" };
+  if (!(count > 0)) return { success: false, error: "Enter how many shells you shot" };
+
+  const item = getInventory(ss).items.find(i => i.sku.toUpperCase() === sku);
+  const sh = ensureSheet(ss, SHELLS_SHEET, SHELL_HEADERS);
+  const now = new Date();
+  const shell = `S${Utilities.formatDate(now, "Africa/Johannesburg", "yyMMdd-HHmm")}-${sku.split("-")[1]}`;
+  sh.appendRow([
+    shell, now, sku, item ? item.colour : "", count,
+    num(data.plastisolMl) || "", "Curing", "", "", String(data.notes || "").slice(0, 200),
+  ]);
+  return { success: true, shell, known: Boolean(item) };
+}
+
+function coreShell(ss, data) {
+  const sh = ensureSheet(ss, SHELLS_SHEET, SHELL_HEADERS);
+  const rows = sheetRows(sh);
+  const idx = rows.findIndex(r => String(r[0]) === String(data.shell));
+  if (idx < 0) return { success: false, error: "Shell batch not found" };
+  const r = rows[idx];
+  if (String(r[6]) === "Cored") return { success: false, error: "Those shells are already cored" };
+
+  const left = Math.max(num(r[4]) - num(r[7]), 0);
+  const baits = Math.floor(num(data.baits)) || left;
+  if (!(baits > 0)) return { success: false, error: "How many shells did you core?" };
+  if (baits > left) return { success: false, error: `Only ${left} shells left in ${data.shell}` };
+
+  const sku = String(data.sku || r[2]).trim().toUpperCase();
+  const batch = addBatch(ss, {
+    sku,
+    baits,
+    plastisolMl: num(data.plastisolMl),
+    notes: `Cores into shells ${data.shell}`,
+  });
+  if (!batch.success) return batch;
+
+  const cored = num(r[7]) + baits;
+  const done = cored >= num(r[4]);
+  sh.getRange(idx + 2, 7, 1, 3).setValues([[done ? "Cored" : "Curing", cored, done ? new Date() : ""]]);
+  return { success: true, batch: batch.batch, known: batch.known, cored, left: Math.max(num(r[4]) - cored, 0) };
+}
+
+function deleteShell(ss, data) {
+  const sh = ensureSheet(ss, SHELLS_SHEET, SHELL_HEADERS);
+  const idx = sheetRows(sh).findIndex(r => String(r[0]) === String(data.shell));
+  if (idx < 0) return { success: false, error: "Shell batch not found" };
+  sh.deleteRow(idx + 2);
   return { success: true };
 }
 
