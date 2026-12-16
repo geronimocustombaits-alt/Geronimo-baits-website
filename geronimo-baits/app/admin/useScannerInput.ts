@@ -23,6 +23,11 @@ function median(values: number[]) {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
+function isOffScreen(el: HTMLElement) {
+  const r = el.getBoundingClientRect();
+  return r.bottom < 0 || r.top > window.innerHeight;
+}
+
 export function useScannerInput(onScan: (code: string) => void, enabled = true) {
   const onScanRef = useRef(onScan);
   onScanRef.current = onScan;
@@ -44,6 +49,13 @@ export function useScannerInput(onScan: (code: string) => void, enabled = true) 
 
       // Shift etc. arrive as their own keydown; they're not characters
       if (e.key !== "Enter" && e.key.length !== 1) return;
+
+      // If the SKU box has focus but is scrolled off-screen, typing into it
+      // makes the browser jump back up to it on every scan. We collect the
+      // keys ourselves anyway, so keep them out of the box and stay put.
+      if (target && target.dataset?.scanTarget && isOffScreen(target)) {
+        e.preventDefault();
+      }
 
       const now = Date.now();
       const gap = now - last;
