@@ -127,6 +127,23 @@ export default function MakePage() {
     load();
   }, []);
 
+  // Same switch as "Lures I'm selling" on the Stock page (shared on this device)
+  function toggleSelling(product: string) {
+    setNotSelling((current) => {
+      const next = current.includes(product) ? current.filter((p) => p !== product) : [...current, product];
+      try {
+        localStorage.setItem("gb_stock_not_selling", JSON.stringify(next));
+      } catch {
+        // not remembered on this device, but still applied until you leave the page
+      }
+      return next;
+    });
+  }
+  const productTypes = useMemo(
+    () => [...new Set(stock.filter((i) => i.par > 0 && !/-CC-/i.test(i.sku)).map((i) => i.product || "Other"))],
+    [stock]
+  );
+
   function changePriority(list: string[]) {
     setPriority(list);
     savePriority(list);
@@ -177,12 +194,14 @@ export default function MakePage() {
         const shelf = Math.max(i.left, 0);
         const forOrders = neededBySku[key] || 0;
         const curing = curingBySku[key] || 0;
-        const make = Math.max(i.par + forOrders - shelf - curing, 0);
+        // Lures switched off: no shelf stock wanted, but open orders still get made
+        const par = notSelling.includes(i.product || "Other") ? 0 : i.par;
+        const make = Math.max(par + forOrders - shelf - curing, 0);
         return {
           sku: i.sku,
           product: String(i.product || "").replace(/\s+"/g, '"').trim(),
           colour: i.colour || "Other",
-          par: i.par,
+          par,
           shelf,
           forOrders,
           curing,
@@ -191,7 +210,7 @@ export default function MakePage() {
         };
       })
       .filter((r) => r.make > 0);
-  }, [stock, rows, curingBySku]);
+  }, [stock, rows, curingBySku, notSelling]);
   const byParColour = useMemo(() => {
     const groups = new Map<string, { colour: string; packs: number; baits: number; rows: ParRow[] }>();
     parRows.forEach((r) => {
@@ -419,12 +438,35 @@ export default function MakePage() {
                 })}
               </div>
             )
-          ) : short.length === 0 ? (
-            <p className="rounded-2xl border border-green-500/30 bg-green-500/5 p-8 text-center font-bold text-green-400">
-              ✔ Everything on open orders is on the shelf.
-            </p>
           ) : view === "par" ? (
-            stock.length === 0 ? (
+            <div>
+              {productTypes.length > 0 && (
+                <div className="mb-5 rounded-2xl border border-white/10 p-4">
+                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-sm font-black tracking-wider">LURES I&apos;M SELLING</h3>
+                    <p className="text-xs text-gray-400">Switched-off lures aren&apos;t topped up to PAR. Open orders for them still show.</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {productTypes.map((p) => {
+                      const on = !notSelling.includes(p);
+                      return (
+                        <button
+                          key={p}
+                          onClick={() => toggleSelling(p)}
+                          aria-pressed={on}
+                          className={`rounded-full border px-4 py-2 text-xs font-black transition ${
+                            on ? "border-green-500 bg-green-500 text-black" : "border-white/15 text-gray-500 line-through hover:border-green-500/50"
+                          }`}
+                        >
+                          {on ? "✓ " : ""}
+                          {p.replace(/\s+/g, " ").trim()}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {stock.length === 0 ? (
               <p className="p-8 text-center text-gray-400">Couldn&apos;t read the Inventory tab. Press Refresh to try again.</p>
             ) : byParColour.length === 0 ? (
               <p className="p-8 text-center text-gray-400">Everything is at PAR, open orders included. ✔</p>
@@ -433,7 +475,8 @@ export default function MakePage() {
                 <p className="mb-4 text-sm text-gray-400">
                   Make <span className="font-black text-yellow-400">{parTotals.packs} packs</span> ·{" "}
                   <span className="font-black text-yellow-400">{parTotals.baits} baits</span> so every open order is filled and the
-                  shelf is back at PAR. Curing packs are already counted. Custom colours and baits with no PAR aren&apos;t included.
+                  shelf is back at PAR. Curing packs are already counted. Custom colours, baits with no PAR and lures you&apos;ve
+                  switched off aren&apos;t topped up.
                 </p>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {byParColour.map((g) => (
@@ -466,7 +509,12 @@ export default function MakePage() {
                   ))}
                 </div>
               </div>
-            )
+              )}
+            </div>
+          ) : short.length === 0 ? (
+            <p className="rounded-2xl border border-green-500/30 bg-green-500/5 p-8 text-center font-bold text-green-400">
+              ✔ Everything on open orders is on the shelf.
+            </p>
           ) : view === "colour" ? (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {byColour.map((g) => (
