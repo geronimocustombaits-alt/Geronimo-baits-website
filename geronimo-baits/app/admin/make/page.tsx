@@ -223,10 +223,20 @@ export default function MakePage() {
     groups.forEach((g) => g.rows.sort((a, b) => b.make - a.make || a.product.localeCompare(b.product)));
     return [...groups.values()].sort((a, b) => b.baits - a.baits || b.packs - a.packs || a.colour.localeCompare(b.colour));
   }, [parRows]);
-  const parTotals = useMemo(
-    () => ({ packs: parRows.reduce((t, r) => t + r.make, 0), baits: parRows.reduce((t, r) => t + r.baits, 0) }),
-    [parRows]
-  );
+  const parTotals = useMemo(() => {
+    let packs = 0,
+      baits = 0,
+      curing = 0,
+      forOrders = 0;
+    parRows.forEach((r) => {
+      packs += r.make;
+      baits += r.baits;
+      curing += r.curing;
+      // Packs that go straight out on open orders; the rest refill the shelf
+      forOrders += Math.min(r.make, Math.max(r.forOrders - r.shelf - r.curing, 0));
+    });
+    return { packs, baits, curing, forOrders, forShelf: packs - forOrders };
+  }, [parRows]);
 
   // Per order: shelf, then curing packs, go to the oldest order first
   const byOrder = useMemo(() => {
@@ -287,6 +297,24 @@ export default function MakePage() {
       <section className="mx-auto max-w-7xl">
         <AdminNav current="/admin/make" title="MAKE FOR ORDERS" subtitle="What to pour so every open order can be packed." />
 
+        {view === "par" ? (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+          <Stat label="BAITS BELOW PAR" value={parRows.length} tone={parRows.length ? "yellow" : "grey"} note="bait + colour lines" />
+          <Stat label="COLOURS TO MIX" value={byParColour.length} tone={byParColour.length ? "yellow" : "grey"} />
+          <Stat label="PACKS CURING" value={parTotals.curing} tone={parTotals.curing ? "green" : "grey"} note="already counted" />
+          <Stat
+            label="PACKS TO PAR"
+            value={parTotals.packs}
+            tone={parTotals.packs ? "yellow" : "grey"}
+            note={parTotals.packs ? `${parTotals.forOrders} for orders · ${parTotals.forShelf} for the shelf` : undefined}
+          />
+          <Stat
+            label="BAITS TO POUR"
+            value={parTotals.baits}
+            note={parTotals.baits ? `about ${hoursFor(parTotals.baits)} of pouring` : undefined}
+          />
+        </div>
+        ) : (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
           <Stat label="OPEN ORDERS" value={openOrders.length} />
           <Stat label="COLOURS SHORT" value={short.length} tone={short.length ? "yellow" : "grey"} />
@@ -299,6 +327,7 @@ export default function MakePage() {
           <Stat label="PACKS TO MAKE" value={totals.packs} tone={totals.packs ? "yellow" : "grey"} />
           <Stat label="BAITS TO POUR" value={totals.baits} />
         </div>
+        )}
 
         <div className="mt-8 rounded-3xl border border-green-500/20 bg-black/70 p-4 md:p-6">
           <div className="mb-5 flex items-center justify-between gap-3">
