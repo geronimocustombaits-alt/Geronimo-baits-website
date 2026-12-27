@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { dayKey, EVENT_LABELS, saDate, statsDb } from "@/lib/stats";
 import { fetchOrderRows, toAmount } from "@/lib/ordersSheet";
+import { isAdminRequest } from "@/lib/adminAuth";
 
 // Back office Stats: totals and daily numbers for the last N days.
 // Only reachable when logged in (proxy.ts guards /api/admin/*).
@@ -58,6 +59,10 @@ async function websiteOrders(days: string[]) {
 }
 
 export async function GET(req: Request) {
+  if (!(await isAdminRequest(req))) {
+    return NextResponse.json({ success: false, error: "Not logged in" }, { status: 401 });
+  }
+
   const db = statsDb();
   if (!db) {
     return NextResponse.json(

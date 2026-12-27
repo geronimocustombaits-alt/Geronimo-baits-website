@@ -2,6 +2,11 @@
 // Always sends the shared secret, so the script can refuse anyone else
 // who finds the web app address.
 
+// Text typed by a customer that starts with = + - or @ would be run by Google
+// Sheets as a formula, which could read other cells (other customers' details)
+// and send them away. A leading apostrophe makes Sheets treat it as plain text.
+export const plainCell = (value: string) => (/^\s*[=+\-@]/.test(value) ? `'${value}` : value);
+
 export async function callSheet(payload: Record<string, unknown>): Promise<Response> {
   const webhook = process.env.ORDERS_WEBHOOK_URL;
   const secret = process.env.ORDERS_WEBHOOK_SECRET;

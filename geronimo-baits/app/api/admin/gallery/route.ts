@@ -1,11 +1,19 @@
 import { NextResponse } from "next/server";
 import { del, put } from "@vercel/blob";
 import { GALLERY_PREFIX, listGalleryPhotos } from "@/lib/gallery";
+import { isAdminRequest } from "@/lib/adminAuth";
 
 // Back office gallery: list, upload and delete catch photos.
 // Only reachable when logged in to the back office (see proxy.ts).
 
 const MAX_BYTES = 4 * 1024 * 1024; // photos are shrunk in the browser first, so this is plenty
+
+// Real photo types only. SVG is left out: it can carry scripts.
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+function notLoggedIn() {
+  return NextResponse.json({ success: false, error: "Not logged in" }, { status: 401 });
+}
 
 function storeMissing() {
   return NextResponse.json(
@@ -14,12 +22,14 @@ function storeMissing() {
   );
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  if (!(await isAdminRequest(req))) return notLoggedIn();
   if (!process.env.BLOB_READ_WRITE_TOKEN) return storeMissing();
   return NextResponse.json({ success: true, photos: await listGalleryPhotos() });
 }
 
 export async function POST(req: Request) {
+  if (!(await isAdminRequest(req))) return notLoggedIn();
   if (!process.env.BLOB_READ_WRITE_TOKEN) return storeMissing();
 
   const form = await req.formData();
@@ -31,7 +41,7 @@ export async function POST(req: Request) {
   const uploaded: string[] = [];
   const failed: string[] = [];
   for (const [index, file] of files.entries()) {
-    if (!file.type.startsWith("image/") || file.size > MAX_BYTES) {
+    if (!PHOTO_TYPES.includes(file.type) || file.size > MAX_BYTES) {
       failed.push(file.name || `photo ${index + 1}`);
       continue;
     }
@@ -52,6 +62,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  if (!(await isAdminRequest(req))) return notLoggedIn();
   if (!process.env.BLOB_READ_WRITE_TOKEN) return storeMissing();
 
   const { url } = (await req.json().catch(() => ({}))) as { url?: string };

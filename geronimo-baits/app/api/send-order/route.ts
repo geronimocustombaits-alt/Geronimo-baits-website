@@ -4,7 +4,8 @@ import { orderConfirmationEmail } from "@/lib/emailTemplates/orderConfirmationEm
 import { fetchShopProducts, type Product } from "@/lib/products";
 import { generateOrderNumber } from "@/lib/orderNumber";
 import { createPaymentUrl } from "@/lib/payfast";
-import { callSheet } from "@/lib/sheetServer";
+import { callSheet, plainCell } from "@/lib/sheetServer";
+import { clientIp, overLimit } from "@/lib/rateLimit";
 import { ADMIN_EMAIL, EMAIL_FROM, customerRecipient } from "@/lib/email";
 import {
   DOOR_METHOD,
@@ -43,6 +44,12 @@ export async function POST(req: Request) {
     body = await req.json();
   } catch {
     return fail("Invalid order");
+  }
+
+  // Stops fake orders flooding the sheet and inboxes. Generous, because phones
+  // on the same mobile network can share an address.
+  if (await overLimit("order", clientIp(req), 15, 10 * 60)) {
+    return fail("Too many orders in a short time. Please wait 10 minutes or WhatsApp us.", 429);
   }
 
   // Customer details
@@ -182,7 +189,7 @@ export async function POST(req: Request) {
     items: lines,
   };
 
-  console.log("NEW ORDER:", orderNumber, `R${grandTotal}`, customerEmail);
+  console.log("NEW ORDER:", orderNumber, `R${grandTotal}`);
 
   // Build the PayFast link first: if PayFast isn't set up, stop before saving.
   let paymentUrl: string;
@@ -195,7 +202,14 @@ export async function POST(req: Request) {
 
   // 1. Save to the Orders sheet (the order must be saved before payment)
   try {
-    const sheetResponse = await callSheet(order);
+    const sheetResponse = await callSheet({
+      ...order,
+      customerName: plainCell(customerName),
+      customerPhone: plainCell(customerPhone),
+      customerEmail: plainCell(customerEmail),
+      lockerCode: plainCell(lockerCode),
+      deliveryAddress: plainCell(order.deliveryAddress),
+    });
     // Apps Script answers via a redirect, so a non-200 here is logged as a
     // warning rather than blocking the order.
     console.log("SHEET STATUS:", sheetResponse.status, await sheetResponse.text());

@@ -6,6 +6,7 @@ import { ambassadorCredit, dealerPrice, dealerPriceForSku, isDealerCode, splitLa
 import type { Product } from "@/lib/products";
 import { roundRand } from "@/lib/shop";
 import { ADMIN_EMAIL, EMAIL_FROM } from "@/lib/email";
+import { clientIp, overLimit } from "@/lib/rateLimit";
 
 // Dealer order page (/dealer/<code>). Open to anyone with the link: the code
 // on the Retailers tab is the key. The browser only sends WHICH baits and HOW
@@ -104,6 +105,9 @@ function escapeHtml(value: unknown): string {
 export async function GET(req: Request) {
   const code = codeFrom(new URL(req.url).searchParams.get("code"));
   if (!isDealerCode(code)) return fail("This order link isn't valid.", 404);
+  if (await overLimit("dealer", clientIp(req), 60, 10 * 60)) {
+    return fail("Too many tries. Please wait 10 minutes and try again.", 429);
+  }
 
   try {
     const result = await callSheet({ action: "getDealer", code });
@@ -129,6 +133,9 @@ export async function POST(req: Request) {
 
   const code = codeFrom(body.code);
   if (!isDealerCode(code)) return fail("This order link isn't valid.", 404);
+  if (await overLimit("dealer-order", clientIp(req), 15, 10 * 60)) {
+    return fail("Too many orders in a short time. Please wait 10 minutes or WhatsApp us.", 429);
+  }
   const note = typeof body.note === "string" ? body.note.trim().slice(0, 300) : "";
 
   if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 150) {
