@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminNav from "../AdminNav";
 import { sheetAction } from "@/lib/sheetAction";
-import { buildPourPlan, hoursFor, readTarget, readPriority, savePriority, TARGET_KEY, BAITS_PER_HOUR } from "@/lib/pourPlan";
+import { buildPourPlan, hoursFor, roundUpToPour, readTarget, readPriority, savePriority, TARGET_KEY, BAITS_PER_HOUR } from "@/lib/pourPlan";
 
 // What to make for open orders: every bait on orders that aren't packed yet,
 // against what's on the shelf. "Make" = packs short.
@@ -38,7 +38,8 @@ type ParRow = {
   shelf: number;
   forOrders: number;
   curing: number;
-  make: number;
+  short: number; // packs really needed
+  make: number; // short, rounded up to full pours
   baits: number;
 };
 type OrderLine = { sku: string; label: string; qty: number };
@@ -196,7 +197,8 @@ export default function MakePage() {
         const curing = curingBySku[key] || 0;
         // Lures switched off: no shelf stock wanted, but open orders still get made
         const par = notSelling.includes(i.product || "Other") ? 0 : i.par;
-        const make = Math.max(par + forOrders - shelf - curing, 0);
+        const shortBy = Math.max(par + forOrders - shelf - curing, 0);
+        const make = roundUpToPour(i.sku, shortBy);
         return {
           sku: i.sku,
           product: String(i.product || "").replace(/\s+"/g, '"').trim(),
@@ -205,6 +207,7 @@ export default function MakePage() {
           shelf,
           forOrders,
           curing,
+          short: shortBy,
           make,
           baits: make * packSizeOf(i.sku),
         };
@@ -504,7 +507,8 @@ export default function MakePage() {
                 <p className="mb-4 text-sm text-gray-400">
                   Make <span className="font-black text-yellow-400">{parTotals.packs} packs</span> ·{" "}
                   <span className="font-black text-yellow-400">{parTotals.baits} baits</span> so every open order is filled and the
-                  shelf is back at PAR. Curing packs are already counted. Custom colours, baits with no PAR and lures you&apos;ve
+                  shelf is back at PAR. Rounded up to full pours: stickbaits and coreshots in 3s, the rest in 2s. Curing packs are
+                  already counted. Custom colours, baits with no PAR and lures you&apos;ve
                   switched off aren&apos;t topped up.
                 </p>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -524,6 +528,7 @@ export default function MakePage() {
                               <p className="truncate text-xs text-gray-500">
                                 {r.sku} · par {r.par} · shelf {r.shelf}
                                 {r.forOrders > 0 && ` · orders ${r.forOrders}`}
+                                {r.make > r.short && ` · needs ${r.short}`}
                               </p>
                             </div>
                             <div className="shrink-0 text-right">

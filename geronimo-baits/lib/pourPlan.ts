@@ -53,6 +53,14 @@ export type PourPlan = {
 
 export const packSizeOf = (sku: string) => Number((String(sku).match(/-(\d+)$/) || [])[1]) || 0;
 
+// Packs poured in one go: stickbaits (Apache Sticks AP-, Coreshots CS-) come out
+// 3 packs at a time, everything else 2.
+export const pourStepOf = (sku: string) => (/^(AP|CS)-/i.test(String(sku).trim()) ? 3 : 2);
+export const roundUpToPour = (sku: string, packs: number) => {
+  const step = pourStepOf(sku);
+  return packs > 0 ? Math.ceil(packs / step) * step : 0;
+};
+
 export function curingFromBatches(batches: Batch[]) {
   const out: Record<string, number> = {};
   batches.forEach((b) => {
