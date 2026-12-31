@@ -196,7 +196,7 @@ export default function MakePage() {
         return {
           sku: i.sku,
           product: String(i.product || "").replace(/\s+"/g, '"').trim(),
-          colour: i.colour || "Other",
+          colour: withCoreshot(i.sku, i.colour || "Other"),
           par,
           shelf,
           curing,
@@ -821,7 +821,12 @@ function colourOf(r: Row) {
   if (r.custom) return "Custom colours";
   if (!r.tracked) return "Not tracked";
   const parts = r.label.split(" – ");
-  return parts.length > 1 ? parts[parts.length - 1].trim() : r.label;
+  return withCoreshot(r.sku, parts.length > 1 ? parts[parts.length - 1].trim() : r.label);
+}
+
+// Coreshots get a colour card of their own, apart from the plain bait in that colour
+function withCoreshot(sku: string | null | undefined, colour: string) {
+  return /^CS-/i.test(sku || "") && !/coreshot/i.test(colour) ? `Coreshot ${colour}` : colour;
 }
 
 function Stat({
