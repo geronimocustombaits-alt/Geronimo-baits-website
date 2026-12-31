@@ -28,15 +28,14 @@ type Row = {
 };
 type Batch = { sku: string; baits: number; status: string; packs: number };
 type StockItem = { sku: string; colour: string; product: string; par: number; left: number };
-// TO PAR: packs to make so that, after every open order is packed, the shelf
-// is back at the PAR level set on the Inventory tab
+// TO PAR: packs to make to bring the shelf up to the PAR level on the Inventory
+// tab. Open orders are left out on purpose; they're on the other views
 type ParRow = {
   sku: string;
   product: string;
   colour: string;
   par: number;
   shelf: number;
-  forOrders: number;
   curing: number;
   short: number; // packs really needed
   make: number; // short, rounded up to full pours
@@ -182,22 +181,17 @@ export default function MakePage() {
     });
     return [...groups.values()].sort((a, b) => b.baits - a.baits || b.packs - a.packs || a.colour.localeCompare(b.colour));
   }, [short]);
-  // To par: PAR + what open orders still need − shelf − curing, per SKU, grouped by colour
+  // To par: PAR − shelf − curing, per SKU, grouped by colour (open orders not counted)
   const parRows = useMemo(() => {
-    const neededBySku: Record<string, number> = {};
-    rows.forEach((r) => {
-      if (r.sku) neededBySku[r.sku.toUpperCase()] = (neededBySku[r.sku.toUpperCase()] || 0) + r.needed;
-    });
     return stock
       .filter((i) => i.par > 0 && !/-CC-/i.test(i.sku))
       .map((i): ParRow => {
         const key = i.sku.toUpperCase();
         const shelf = Math.max(i.left, 0);
-        const forOrders = neededBySku[key] || 0;
         const curing = curingBySku[key] || 0;
-        // Lures switched off: no shelf stock wanted, but open orders still get made
+        // Lures switched off: no shelf stock wanted
         const par = notSelling.includes(i.product || "Other") ? 0 : i.par;
-        const shortBy = Math.max(par + forOrders - shelf - curing, 0);
+        const shortBy = Math.max(par - shelf - curing, 0);
         const make = roundUpToPour(i.sku, shortBy);
         return {
           sku: i.sku,
@@ -205,7 +199,6 @@ export default function MakePage() {
           colour: i.colour || "Other",
           par,
           shelf,
-          forOrders,
           curing,
           short: shortBy,
           make,
@@ -213,7 +206,7 @@ export default function MakePage() {
         };
       })
       .filter((r) => r.make > 0);
-  }, [stock, rows, curingBySku, notSelling]);
+  }, [stock, curingBySku, notSelling]);
   const byParColour = useMemo(() => {
     const groups = new Map<string, { colour: string; packs: number; baits: number; rows: ParRow[] }>();
     parRows.forEach((r) => {
@@ -229,16 +222,13 @@ export default function MakePage() {
   const parTotals = useMemo(() => {
     let packs = 0,
       baits = 0,
-      curing = 0,
-      forOrders = 0;
+      curing = 0;
     parRows.forEach((r) => {
       packs += r.make;
       baits += r.baits;
       curing += r.curing;
-      // Packs that go straight out on open orders; the rest refill the shelf
-      forOrders += Math.min(r.make, Math.max(r.forOrders - r.shelf - r.curing, 0));
     });
-    return { packs, baits, curing, forOrders, forShelf: packs - forOrders };
+    return { packs, baits, curing };
   }, [parRows]);
 
   // Per order: shelf, then curing packs, go to the oldest order first
@@ -309,7 +299,7 @@ export default function MakePage() {
             label="PACKS TO PAR"
             value={parTotals.packs}
             tone={parTotals.packs ? "yellow" : "grey"}
-            note={parTotals.packs ? `${parTotals.forOrders} for orders · ${parTotals.forShelf} for the shelf` : undefined}
+            note="open orders not included"
           />
           <Stat
             label="BAITS TO POUR"
@@ -476,7 +466,7 @@ export default function MakePage() {
                 <div className="mb-5 rounded-2xl border border-white/10 p-4">
                   <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="text-sm font-black tracking-wider">LURES I&apos;M SELLING</h3>
-                    <p className="text-xs text-gray-400">Switched-off lures aren&apos;t topped up to PAR. Open orders for them still show.</p>
+                    <p className="text-xs text-gray-400">Switched-off lures aren&apos;t topped up to PAR.</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {productTypes.map((p) => {
@@ -501,13 +491,13 @@ export default function MakePage() {
               {stock.length === 0 ? (
               <p className="p-8 text-center text-gray-400">Couldn&apos;t read the Inventory tab. Press Refresh to try again.</p>
             ) : byParColour.length === 0 ? (
-              <p className="p-8 text-center text-gray-400">Everything is at PAR, open orders included. ✔</p>
+              <p className="p-8 text-center text-gray-400">The shelf is at PAR. ✔ Open orders aren&apos;t counted here.</p>
             ) : (
               <div>
                 <p className="mb-4 text-sm text-gray-400">
                   Make <span className="font-black text-yellow-400">{parTotals.packs} packs</span> ·{" "}
-                  <span className="font-black text-yellow-400">{parTotals.baits} baits</span> so every open order is filled and the
-                  shelf is back at PAR. Rounded up to full pours: stickbaits and coreshots in 3s, the rest in 2s. Curing packs are
+                  <span className="font-black text-yellow-400">{parTotals.baits} baits</span> to bring the shelf up to PAR. Open
+                  orders aren&apos;t counted here; see PER ORDER. Rounded up to full pours: stickbaits and coreshots in 3s, the rest in 2s. Curing packs are
                   already counted. Custom colours, baits with no PAR and lures you&apos;ve
                   switched off aren&apos;t topped up.
                 </p>
@@ -527,7 +517,6 @@ export default function MakePage() {
                               <p className="truncate text-sm font-bold">{r.product || r.sku}</p>
                               <p className="truncate text-xs text-gray-500">
                                 {r.sku} · par {r.par} · shelf {r.shelf}
-                                {r.forOrders > 0 && ` · orders ${r.forOrders}`}
                                 {r.make > r.short && ` · needs ${r.short}`}
                               </p>
                             </div>
