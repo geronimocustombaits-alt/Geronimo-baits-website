@@ -1,4 +1,5 @@
 import CursorGlow from "./components/CursorGlow";
+import CartButton from "./components/CartButton";
 import WeeklyBaitBanner from "./components/WeeklyBaitBanner";
 
 // Set to true to bring the "bait of the week" banner back.
@@ -39,11 +40,11 @@ export default async function Home() {
       {/* NAVBAR */}
       <nav className="fixed left-0 top-0 z-50 w-full border-b border-green-500/20 bg-black/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
-          <h1 className="text-xl font-black tracking-[0.15em] sm:text-3xl sm:tracking-[0.2em]">
+          <h1 className="whitespace-nowrap text-xl font-black tracking-[0.15em] sm:text-2xl lg:text-3xl lg:tracking-[0.2em]">
             GERONIMO <span className="text-green-500">BAITS</span>
           </h1>
 
-          <div className="hidden gap-5 whitespace-nowrap text-sm font-bold tracking-[0.2em] md:flex lg:gap-10">
+          <div className="hidden gap-3 whitespace-nowrap text-sm font-bold tracking-[0.06em] md:flex lg:gap-8 lg:tracking-[0.2em] xl:gap-10">
             <a href="#home" className="hover:text-green-500">
               HOME
             </a>
@@ -61,13 +62,16 @@ export default async function Home() {
             </a>
           </div>
 
-          <a
-            href="#contact"
-            className="shrink-0 rounded-2xl border border-green-500 px-4 py-2 text-sm font-bold text-green-500 transition hover:bg-green-500 hover:text-black sm:px-6 sm:py-3 sm:text-base"
-          >
-            <span className="sm:hidden">CONTACT</span>
-            <span className="hidden sm:inline">CONTACT US</span>
-          </a>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+            <a
+              href="#contact"
+              className="shrink-0 rounded-xl border border-green-500 px-2.5 py-3 text-xs font-bold text-green-500 transition hover:bg-green-500 hover:text-black lg:px-6 lg:py-2.5 lg:text-base"
+            >
+              <span className="lg:hidden">CONTACT</span>
+              <span className="hidden lg:inline">CONTACT US</span>
+            </a>
+            <CartButton />
+          </div>
         </div>
       </nav>
 

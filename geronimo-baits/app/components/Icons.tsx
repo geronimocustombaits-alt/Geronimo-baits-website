@@ -13,9 +13,17 @@ export type IconName =
   | "sunrise"
   | "cloud"
   | "recycle"
-  | "hook";
+  | "hook"
+  | "basket";
 
 const PATHS: Record<IconName, ReactNode> = {
+  // basket: cart
+  basket: (
+    <>
+      <path d="M3 9h18l-2 10a2 2 0 0 1-2 1.6H7A2 2 0 0 1 5 19L3 9Z" />
+      <path d="m8 9 3-6M16 9l-3-6M9.5 13v4M14.5 13v4" />
+    </>
+  ),
   // open hand: hand-poured
   hand: (
     <>

@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import Tracker from "./components/Tracker";
+import { FloatingCartButton } from "./components/CartButton";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -79,6 +80,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <Tracker />
         {children}
+        <FloatingCartButton />
       </body>
     </html>
   );

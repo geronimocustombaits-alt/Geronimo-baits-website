@@ -77,3 +77,13 @@ body {
 @media print {
   .admin-bg { background: none; }
 }
+
+/* Cart panel slides in from the right */
+@keyframes cartPanelIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.cart-panel { animation: cartPanelIn 0.22s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .cart-panel { animation: none; }
+}

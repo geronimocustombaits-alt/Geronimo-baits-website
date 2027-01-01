@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { trackEvent } from "../components/Tracker";
 import { LAST_ORDER_KEY, SAVED_CART_KEY, formatRand } from "@/lib/shop";
+import { announceCart } from "@/lib/cart";
 import { LegalFooter } from "../components/SiteFooter";
 
 type LastOrder = {
@@ -30,6 +31,7 @@ export default function PaymentSuccess() {
           SAVED_CART_KEY,
           JSON.stringify({ ...cart, cart: [], huntBoxName: "", huntBoxSize: 0 })
         );
+        announceCart("page");
       }
     } catch {
       // Storage unavailable: show the plain thank-you.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import GalleryGrid from "../components/GalleryGrid";
+import CartButton from "../components/CartButton";
 import { LegalFooter } from "../components/SiteFooter";
 import { listAllCatchPhotos } from "@/lib/gallery";
 import ShareButtons from "../components/ShareButtons";
@@ -21,10 +22,10 @@ export default async function GalleryPage() {
     <main className="min-h-screen bg-black text-white">
       <nav className="sticky top-0 z-50 border-b border-green-500/20 bg-black/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <Link href="/" className="font-display text-xl tracking-[0.15em] sm:text-3xl">
+          <Link href="/" className="whitespace-nowrap font-display text-lg tracking-[0.06em] min-[360px]:text-xl sm:tracking-[0.15em] sm:text-3xl">
             GERONIMO <span className="text-green-500">BAITS</span>
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Link
               href="/"
               className="hidden font-condensed text-lg font-bold uppercase tracking-wider text-gray-300 hover:text-green-400 sm:inline"
@@ -33,10 +34,11 @@ export default async function GalleryPage() {
             </Link>
             <a
               href="/baits"
-              className="rounded-2xl bg-green-500 px-4 py-2 font-condensed text-base font-bold uppercase tracking-wider text-black transition hover:bg-green-400 sm:px-6 sm:text-lg"
+              className="whitespace-nowrap rounded-2xl bg-green-500 px-3 py-2 font-condensed text-base font-bold uppercase tracking-wider text-black transition hover:bg-green-400 sm:px-6 sm:text-lg"
             >
               Shop baits
             </a>
+            <CartButton />
           </div>
         </div>
       </nav>

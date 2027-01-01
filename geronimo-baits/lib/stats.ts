@@ -99,6 +99,7 @@ export const EVENT_LABELS: Record<string, string> = {
   colour_swatch: "Colour swatch tapped",
   water_guide: "Water conditions guide",
   add_to_cart: "Add to cart",
+  open_cart: "Cart opened (top right)",
   checkout: "Secure checkout pressed",
   order_placed: "Order placed (sent to PayFast)",
   payment_success: "Payment success page",

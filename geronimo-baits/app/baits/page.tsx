@@ -18,6 +18,7 @@ import {
   formatRand,
   roundRand,
 } from "@/lib/shop";
+import { announceCart, onPanelChange } from "@/lib/cart";
 import PudoLockerPicker from "../components/PudoLockerPicker";
 import Link from "next/link";
 import { LegalFooter } from "../components/SiteFooter";
@@ -183,10 +184,23 @@ function BaitsContent() {
           address,
         })
       );
+      announceCart("page"); // updates the count on the cart button
     } catch {
       // Ignore: saving is only a convenience.
     }
   }, [restored, cart, huntBoxMode, huntBoxName, huntBoxSize, customerName, customerPhone, customerEmail, referralCode, deliveryMethod, locker, address]);
+
+  // Quantities changed in the slide-out cart panel (top right)
+  useEffect(() => onPanelChange(setCart), []);
+
+  // Coming from the cart panel's CHECKOUT button (/baits#cart): scroll to the
+  // cart once the baits have loaded, because they push it down the page.
+  const shopReady = restored && products.length > 0;
+  useEffect(() => {
+    if (shopReady && window.location.hash === "#cart") {
+      document.getElementById("cart")?.scrollIntoView({ block: "start" });
+    }
+  }, [shopReady]);
 
   // Once live stock is loaded, drop sold-out items and trim quantities.
   useEffect(() => {
@@ -663,7 +677,7 @@ function BaitsContent() {
 
             <div
               id="cart"
-              className="scroll-mt-6 rounded-3xl border border-green-500/30 bg-black/80 p-6 backdrop-blur-md"
+              className="scroll-mt-24 rounded-3xl border border-green-500/30 bg-black/80 p-6 backdrop-blur-md"
             >
               <h3 className="mb-5 text-xl font-bold tracking-widest text-green-500">
                 {huntBoxMode
